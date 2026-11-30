@@ -46,6 +46,15 @@ export interface StateOptions<T> extends Partial<Writable<T>> {
 	browserOverride?: boolean
 }
 
+// Reading `globalThis.localStorage` itself throws in a sandboxed iframe (no allow-same-origin).
+const hasStorage = () => {
+	try {
+		return !!globalThis.localStorage
+	} catch {
+		return false
+	}
+}
+
 /**
  * An observable store that uses localStorage to store data asyncronously.
  * It supports Maps and Sets, debouncing and deferring localStorage updates,
@@ -67,7 +76,7 @@ export const localStorageStore = <T>(
 	const verbose = !!options?.verbose
 
 	const { set: setStore, ...readableStore } = writable<T>(initial, () => {
-		if (options?.browserOverride || !!globalThis.localStorage) {
+		if (options?.browserOverride || hasStorage()) {
 			getAndSetFromLocalStorage()
 
 			const updateFromStorageEvents = (event: StorageEvent) => {

@@ -10,6 +10,7 @@ import { persist } from "./shared/persist.js";
 import { place } from "./shared/place.js";
 import { resolveOpts } from "./shared/resolveOpts.js";
 import { WINDOWMANAGER_DEFAULTS, WindowManager } from "./shared/WindowManager.js";
+import { safeStorage } from "./shared/safeStorage.js";
 import { create } from "./shared/create.js";
 import { PresetManager } from "./PresetManager.js";
 import { Themer } from "./styles/themer/Themer.js";
@@ -708,7 +709,7 @@ var Gooey = class Gooey {
 		const rect = this.element.getBoundingClientRect();
 		if (typeof this.opts.position === "string") {
 			const stored = this.window?.draggableInstance?.opts.localStorageKey;
-			if (stored && globalThis.localStorage?.getItem(stored) !== null) return;
+			if (stored && safeStorage.getItem(stored).ok) return;
 			const bounds = this.container.getBoundingClientRect();
 			if (!bounds) {
 				console.error("Invalid bounds:", this.opts.container);

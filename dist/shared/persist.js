@@ -21,23 +21,29 @@
 * ```
 */
 function persist(key, initialValue = void 0, quiet = false) {
-	const bail = () => {
-		if (typeof localStorage === "undefined") {
-			if (!quiet) console.warn(`localStorage is not available for key "${key}"`);
-			return true;
-		} else return false;
+	let warned = false;
+	const warn = () => {
+		if (!quiet && !warned) console.warn(`localStorage is not available for key "${key}"`);
+		warned = true;
 	};
 	let value = initialValue;
 	return {
 		get() {
-			if (bail()) return value;
-			const storedValue = localStorage.getItem(key);
-			return storedValue ? JSON.parse(storedValue) : value;
+			try {
+				const storedValue = localStorage.getItem(key);
+				return storedValue ? JSON.parse(storedValue) : value;
+			} catch {
+				warn();
+				return value;
+			}
 		},
 		set(newValue) {
-			if (bail()) return;
 			value = newValue;
-			localStorage.setItem(key, JSON.stringify(newValue));
+			try {
+				localStorage.setItem(key, JSON.stringify(newValue));
+			} catch {
+				warn();
+			}
 		},
 		update(cb) {
 			this.set(cb(this.get()));

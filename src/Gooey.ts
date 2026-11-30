@@ -13,6 +13,7 @@ import style from './styles/gooey-css'
 
 import { WindowManager, WINDOWMANAGER_DEFAULTS } from './shared/WindowManager'
 import { persist, type PersistedValue } from './shared/persist'
+import { safeStorage } from './shared/safeStorage'
 import { deepMergeOpts } from './shared/deepMergeOpts'
 import { resolveOpts } from './shared/resolveOpts'
 import { PresetManager } from './PresetManager'
@@ -1247,7 +1248,7 @@ export class Gooey {
 			// draggable restored it at construction and the placement must not overwrite it --
 			// this runs on every reveal, so without the check the gooey snapped home on reload.
 			const stored = this.window?.draggableInstance?.opts.localStorageKey
-			if (stored && globalThis.localStorage?.getItem(stored) !== null) return
+			if (stored && safeStorage.getItem(stored).ok) return
 
 			const bounds = this.container.getBoundingClientRect()
 			if (!bounds) {

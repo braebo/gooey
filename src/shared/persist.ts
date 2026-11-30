@@ -42,28 +42,33 @@ export function persist<T>(
 	 */
 	quiet = false,
 ): PersistedValue<T> {
-	const bail = () => {
-		if (typeof localStorage === 'undefined') {
-			if (!quiet) console.warn(`localStorage is not available for key "${key}"`)
-			return true
-		} else {
-			return false
-		}
+	// Touching `localStorage` throws in a sandboxed iframe (no allow-same-origin), so every
+	// access is guarded and the value lives in memory when storage is missing or throws.
+	let warned = false
+	const warn = () => {
+		if (!quiet && !warned) console.warn(`localStorage is not available for key "${key}"`)
+		warned = true
 	}
 
 	let value = initialValue
 
 	return {
 		get(): T {
-			if (bail()) return value!
-			const storedValue = localStorage.getItem(key)
-			return storedValue ? JSON.parse(storedValue) : (value as T)
+			try {
+				const storedValue = localStorage.getItem(key)
+				return storedValue ? JSON.parse(storedValue) : (value as T)
+			} catch {
+				warn()
+				return value as T
+			}
 		},
 		set(newValue: T) {
-			if (bail()) return
-			// if (value === newValue) return
 			value = newValue
-			localStorage.setItem(key, JSON.stringify(newValue))
+			try {
+				localStorage.setItem(key, JSON.stringify(newValue))
+			} catch {
+				warn()
+			}
 		},
 		update(cb: (v: T) => T) {
 			this.set(cb(this.get()))

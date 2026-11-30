@@ -2,6 +2,13 @@ import { cancelDefer, defer } from "./defer.js";
 import { writable } from "./store.js";
 
 //#region src/shared/localStorageStore.ts
+const hasStorage = () => {
+	try {
+		return !!globalThis.localStorage;
+	} catch {
+		return false;
+	}
+};
 /**
 * An observable store that uses localStorage to store data asyncronously.
 * It supports Maps and Sets, debouncing and deferring localStorage updates,
@@ -18,7 +25,7 @@ const localStorageStore = (key, initial, options) => {
 	let currentValue = initial;
 	const verbose = !!options?.verbose;
 	const { set: setStore,...readableStore } = writable(initial, () => {
-		if (options?.browserOverride || !!globalThis.localStorage) {
+		if (options?.browserOverride || hasStorage()) {
 			getAndSetFromLocalStorage();
 			const updateFromStorageEvents = (event) => {
 				if (event.key === key) getAndSetFromLocalStorage();
