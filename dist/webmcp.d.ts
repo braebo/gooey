@@ -1,45 +1,7 @@
 import { Gooey } from "./Gooey.js";
+import { ModelContext, WebMCPInputSchema, WebMCPTool } from "./model-context.js";
 
 //#region src/webmcp.d.ts
-
-/**
- * The subset of a WebMCP tool declaration that gooey produces.
- *
- * WebMCP is a
- * {@link https://webmachinelearning.github.io/webmcp/|W3C Community Group draft} and ships behind
- * a Chrome origin trial, so the DOM lib has no types for it yet.  These declarations are
- * deliberately minimal -- just enough to call `registerTool` -- and are not a global augmentation,
- * so they can't conflict with the real thing once browsers ship it.
- */
-interface WebMCPTool {
-  /** A unique, stable identifier the agent calls. */
-  name: string;
-  /** A one-line, human-readable explanation of what calling the tool does. */
-  description: string;
-  /** A JSON Schema describing the tool's argument object. */
-  inputSchema: WebMCPInputSchema;
-  /** Runs the tool and returns a string result for the agent. */
-  execute: (args: Record<string, unknown>) => string | Promise<string>;
-}
-/**
- * A JSON Schema object describing a {@link WebMCPTool}'s arguments.
- */
-interface WebMCPInputSchema {
-  type: 'object';
-  properties: Record<string, Record<string, unknown>>;
-  required?: string[];
-  additionalProperties?: boolean;
-}
-/**
- * The `document.modelContext` surface gooey uses.  The real object has more on it
- * (`getTools`, `executeTool`), but registration is the only half a page needs.
- */
-interface ModelContext {
-  registerTool(tool: WebMCPTool, options?: {
-    signal?: AbortSignal;
-  }): unknown;
-  unregisterTool?(name: string): unknown;
-}
 interface WebMCPOptions {
   /**
    * The namespace prepended to every tool name.  Tools are named
@@ -106,5 +68,5 @@ interface WebMCPHandle {
  */
 declare function registerWebMCP(gooey: Gooey, options?: WebMCPOptions): WebMCPHandle;
 //#endregion
-export { ModelContext, WebMCPHandle, WebMCPInputSchema, WebMCPOptions, WebMCPTool, registerWebMCP };
+export { WebMCPHandle, WebMCPOptions, registerWebMCP };
 //# sourceMappingURL=webmcp.d.ts.map

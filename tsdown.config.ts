@@ -5,7 +5,7 @@ import { compileAsync } from 'sass'
 import esbuild from 'esbuild'
 
 export default defineConfig({
-	entry: ['./src/index.ts'],
+	entry: { index: './src/index.ts', 'model-context': './src/modelContext.ts' },
 	tsconfig: 'tsconfig.json',
 	platform: 'browser',
 	format: ['esm'],

@@ -12,51 +12,16 @@ import type { ColorFormat } from './shared/color/types/colorFormat'
 import type { ValidInput } from './inputs/Input'
 import type { Folder } from './Folder'
 import type { Gooey } from './Gooey'
+import type { ModelContext, WebMCPTool } from './modelContext'
 
 import { bezierToString } from './inputs/InputBezier'
 import { gradientToString } from './inputs/InputGradient'
 import { Logger } from './shared/logger'
+import { resolveModelContext } from './modelContext'
 
 //· WebMCP types ······································································¬
 
-/**
- * The subset of a WebMCP tool declaration that gooey produces.
- *
- * WebMCP is a
- * {@link https://webmachinelearning.github.io/webmcp/|W3C Community Group draft} and ships behind
- * a Chrome origin trial, so the DOM lib has no types for it yet.  These declarations are
- * deliberately minimal -- just enough to call `registerTool` -- and are not a global augmentation,
- * so they can't conflict with the real thing once browsers ship it.
- */
-export interface WebMCPTool {
-	/** A unique, stable identifier the agent calls. */
-	name: string
-	/** A one-line, human-readable explanation of what calling the tool does. */
-	description: string
-	/** A JSON Schema describing the tool's argument object. */
-	inputSchema: WebMCPInputSchema
-	/** Runs the tool and returns a string result for the agent. */
-	execute: (args: Record<string, unknown>) => string | Promise<string>
-}
-
-/**
- * A JSON Schema object describing a {@link WebMCPTool}'s arguments.
- */
-export interface WebMCPInputSchema {
-	type: 'object'
-	properties: Record<string, Record<string, unknown>>
-	required?: string[]
-	additionalProperties?: boolean
-}
-
-/**
- * The `document.modelContext` surface gooey uses.  The real object has more on it
- * (`getTools`, `executeTool`), but registration is the only half a page needs.
- */
-export interface ModelContext {
-	registerTool(tool: WebMCPTool, options?: { signal?: AbortSignal }): unknown
-	unregisterTool?(name: string): unknown
-}
+export type { ModelContext, WebMCPInputSchema, WebMCPTool } from './modelContext'
 //⌟
 
 //· Options / handle ··································································¬
@@ -140,17 +105,6 @@ export function registerWebMCP(gooey: Gooey, options: WebMCPOptions = {}): WebMC
 	if (!modelContext) return DISABLED_HANDLE
 
 	return new WebMCPRegistration(gooey, modelContext, options)
-}
-
-/**
- * Reads `document.modelContext`, returning `undefined` unless it's usable.  The API moved off
- * `navigator` in the 2026-05-27 draft, so a `navigator.modelContext` fallback would only find
- * deprecated implementations -- we don't look there.
- */
-function resolveModelContext(): ModelContext | undefined {
-	const doc = globalThis.document as (Document & { modelContext?: ModelContext }) | undefined
-	const mc = doc?.modelContext
-	return typeof mc?.registerTool === 'function' ? mc : undefined
 }
 
 class WebMCPRegistration implements WebMCPHandle {

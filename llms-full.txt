@@ -14632,8 +14632,8 @@ The title of the logger.  Prepended to all logs.
 
 ### ModelContext
 
-The `document.modelContext` surface gooey uses.  The real object has more on it
-(`getTools`, `executeTool`), but registration is the only half a page needs.
+The `modelContext` surface gooey uses.  The real object has more on it (`getTools`,
+`executeTool`), but registration is the only half a page needs.
 
 #### Methods
 
@@ -16735,6 +16735,30 @@ gradientToString([{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff'
 
 ***
 
+### registerTools()
+
+> **registerTools**(`ctx`, `tools`): () => `void`
+
+Registers every tool and returns the dispose: it aborts the signal handed to `registerTool` and
+calls `unregisterTool` where the implementation has one, swallowing whatever either throws (the
+draft doesn't pin down how a page revokes a tool).
+
+#### Parameters
+
+##### ctx
+
+[`ModelContext`](#modelcontext)
+
+##### tools
+
+readonly [`WebMCPTool`](#webmcptool)[]
+
+#### Returns
+
+() => `void`
+
+***
+
 ### registerWebMCP()
 
 > **registerWebMCP**(`gooey`, `options?`): [`WebMCPHandle`](#webmcphandle)
@@ -16772,6 +16796,27 @@ gooey.addNumber('speed', 1, { min: 0, max: 10 })
 const agentDoor = registerWebMCP(gooey)
 // → tools: scene.state, scene.speed
 ```
+
+***
+
+### resolveModelContext()
+
+> **resolveModelContext**(`hosts?`): [`ModelContext`](#modelcontext) \| `undefined`
+
+Reads `modelContext` off the first host that can actually register, returning `undefined` when
+none does.  The default is `document` only -- the 2026-05-27 draft moved the API off
+`navigator`, so a `navigator.modelContext` fallback would only find deprecated implementations;
+a caller on an older Chrome passes `[document, navigator]`.
+
+#### Parameters
+
+##### hosts?
+
+readonly `unknown`[] = `...`
+
+#### Returns
+
+[`ModelContext`](#modelcontext) \| `undefined`
 
 ***
 

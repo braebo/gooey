@@ -21,6 +21,10 @@
 			"development": "./src/index.ts",
 			"default": "./dist/index.js"
 		},
+		"./model-context": {
+			"development": "./src/modelContext.ts",
+			"default": "./dist/model-context.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"main": "./dist/index.js",
@@ -103,6 +107,7 @@
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
+			"./model-context": "./dist/model-context.js",
 			"./package.json": "./package.json"
 		}
 	}

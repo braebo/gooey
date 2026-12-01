@@ -1,6 +1,7 @@
 import { Logger } from "./shared/logger.js";
 import { bezierToString } from "./inputs/InputBezier.js";
 import { gradientToString } from "./inputs/InputGradient.js";
+import { resolveModelContext } from "./model-context.js";
 
 //#region src/webmcp.ts
 const DISABLED_HANDLE = Object.freeze({
@@ -33,15 +34,6 @@ function registerWebMCP(gooey, options = {}) {
 	const modelContext = options.modelContext ?? resolveModelContext();
 	if (!modelContext) return DISABLED_HANDLE;
 	return new WebMCPRegistration(gooey, modelContext, options);
-}
-/**
-* Reads `document.modelContext`, returning `undefined` unless it's usable.  The API moved off
-* `navigator` in the 2026-05-27 draft, so a `navigator.modelContext` fallback would only find
-* deprecated implementations -- we don't look there.
-*/
-function resolveModelContext() {
-	const mc = globalThis.document?.modelContext;
-	return typeof mc?.registerTool === "function" ? mc : void 0;
 }
 var WebMCPRegistration = class {
 	enabled = true;

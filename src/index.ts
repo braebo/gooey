@@ -26,13 +26,9 @@ export type {
 	ExtendedVars,
 } from './styles/themer/types'
 
-export type {
-	WebMCPOptions,
-	WebMCPHandle,
-	WebMCPTool,
-	WebMCPInputSchema,
-	ModelContext,
-} from './webmcp'
+export type { WebMCPOptions, WebMCPHandle } from './webmcp'
+export type { WebMCPTool, WebMCPInputSchema, ModelContext } from './modelContext'
+export { registerTools, resolveModelContext } from './modelContext'
 export { registerWebMCP } from './webmcp'
 
 export type { State } from './shared/state'
