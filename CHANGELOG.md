@@ -1,5 +1,20 @@
 # gooey
 
+## 0.7.0
+
+### Minor Changes
+
+- A new `gooey/model-context` subpath holds the WebMCP plumbing on its own, dependency free: the ([`618f9c1`](https://github.com/braebo/gooey/commit/618f9c1b6ea8938409e7aeae46d09c151b06285b))
+  `ModelContext`/`WebMCPTool`/`WebMCPInputSchema` types (re-exported from `gooey` as before) plus
+  `resolveModelContext(hosts)` — which reads `modelContext` off the first host that can register,
+  `document` by default — and `registerTools(ctx, tools)`, which registers every tool against one
+  abort signal and returns a dispose. Mission Control's `/threads` page now imports it instead of
+  carrying its own copy.
+
+### Patch Changes
+
+- The title-bar buttons (settings, close, search) carry an `aria-label`, so a screen reader and a phone-width caption rule have a name to read. ([`24d737e`](https://github.com/braebo/gooey/commit/24d737e1d71f9cb7fac82d8fb28191599ef0ce83))
+
 ## 0.6.1
 
 ### Patch Changes
