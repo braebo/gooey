@@ -1543,6 +1543,10 @@ input.gooey-search-input {
 
 		.gooey-input-number-container {
 			contain: content;
+			// Own compositor layer: the slider's four blurred box-shadows are costly to raster, and
+			// without this every hover repaint re-rasters the shadows of the neighbouring rows in the
+			// shared scroller tile (a 120Hz display drops to 60 on a panel of a few dozen sliders).
+			will-change: transform;
 			position: relative;
 
 			display: flex;
