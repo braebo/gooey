@@ -453,10 +453,6 @@ export class Themer {
 		return this
 	}
 
-	applyPerformanceAttrs(targets?: HTMLElement[]) {
-		this.#applyPerformanceAttrs(targets)
-	}
-
 	#applyPerformanceAttrs(targets: HTMLElement[] = [...this._targets]) {
 		const layers = this.shadows.value
 		const blur = this.blur.value ? 'on' : 'off'

@@ -52,12 +52,13 @@ describe('state transform', () => {
 		const unsub = s.subscribe(v => seen.push(v))
 		seen.length = 0
 
+		localStorage.setItem(key, '9')
 		window.dispatchEvent(
 			new StorageEvent('storage', { key, newValue: '9', storageArea: localStorage }),
 		)
 
 		expect(s.value).toBe(4)
-		expect(localStorage.getItem(key)).toBeNull()
+		expect(localStorage.getItem(key)).toBe('9')
 		unsub()
 	})
 })

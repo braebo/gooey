@@ -33,6 +33,10 @@ const countShadowLayers = (boxShadow: string) => {
 		.filter(part => part && !isDeadShadowLayer(part)).length
 }
 
+const finishAnimations = (el: Element) => {
+	el.getAnimations().forEach(a => a.finish())
+}
+
 const rangeShadow = (gooey: ReturnType<GooeyTest['addGooey']>) => {
 	const range = gooey.element.querySelector('input.gooey-input-number-range')!
 	return getComputedStyle(range).boxShadow
@@ -54,6 +58,7 @@ describe('performance toggles', () => {
 		const gooey = G.addGooey({ themeMode: 'dark' })
 		gooey.addNumber('n', 0.5, { min: 0, max: 1 })
 		gooey.performance = { shadows: 2 }
+		finishAnimations(gooey.element.querySelector('input.gooey-input-number-range')!)
 		expect(countShadowLayers(rangeShadow(gooey))).toBe(2)
 		gooey.dispose()
 	})
@@ -64,10 +69,12 @@ describe('performance toggles', () => {
 		const folder = gooey.addFolder('nested')
 		gooey.performance = { shadows: 0 }
 
-		expect(getComputedStyle(gooey.element.querySelector('input.gooey-input-number-range')!).boxShadow).toBe(
-			'none',
-		)
-		expect(getComputedStyle(folder.element.querySelector('.gooey-header')!).boxShadow).toBe('none')
+		const range = gooey.element.querySelector('input.gooey-input-number-range')!
+		const header = folder.element.querySelector('.gooey-header')!
+		finishAnimations(range)
+		finishAnimations(header)
+		expect(getComputedStyle(range).boxShadow).toBe('none')
+		expect(getComputedStyle(header).boxShadow).toBe('none')
 		gooey.dispose()
 	})
 

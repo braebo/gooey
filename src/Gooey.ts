@@ -801,16 +801,12 @@ export class Gooey {
 		return { shadows: this.themer.shadows.value, blur: this.themer.blur.value }
 	}
 	set performance(v: GooeyPerformanceOptions) {
-		let touched = false
 		if (v.shadows !== undefined) {
 			this.themer.shadows.set(v.shadows)
-			touched = true
 		}
 		if (v.blur !== undefined) {
 			this.themer.blur.set(v.blur)
-			touched = true
 		}
-		if (touched && this.themer.initialized) this.themer.applyPerformanceAttrs()
 	}
 
 	private _readRootVar(name: 'min-width' | 'max-width' | 'max-height'): string {
