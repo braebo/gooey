@@ -10,6 +10,9 @@ import { partition } from "../../shared/partition.js";
 import { hexToRgb } from "../../shared/hexToRgb.js";
 
 //#region src/styles/themer/Themer.ts
+const PERF_SHADOW_DEFAULT = 4;
+const PERF_BLUR_DEFAULT = true;
+const clampShadowLayers = (v) => typeof v === "number" && Number.isFinite(v) ? Math.min(4, Math.max(0, Math.round(v))) : PERF_SHADOW_DEFAULT;
 /**
 * Default {@link ThemerOptions} object.
 */
@@ -89,6 +92,10 @@ var Themer = class {
 	* to localStorage and used to restore the mode on page load.
 	*/
 	mode;
+	/** Panel-wide shadow layer cap (0–4). */
+	shadows;
+	/** Frosted-glass backdrop blur on root content and select menus. */
+	blur;
 	_initialized = false;
 	_prefersDark;
 	_unsubs = [];
@@ -116,6 +123,19 @@ var Themer = class {
 		}
 		const codeMode = opts.mode ?? "system";
 		this.mode = state(codeMode, { key: key && key + "::mode" });
+		const perf = opts.performance ?? {
+			shadows: PERF_SHADOW_DEFAULT,
+			blur: PERF_BLUR_DEFAULT
+		};
+		const perfKey = opts.localStorageKey && opts.persistPerformance !== false ? opts.localStorageKey : void 0;
+		this.shadows = state(perf.shadows ?? PERF_SHADOW_DEFAULT, {
+			key: perfKey && perfKey + "::performance::shadows",
+			transform: clampShadowLayers
+		});
+		this.blur = state(perf.blur ?? PERF_BLUR_DEFAULT, {
+			key: perfKey && perfKey + "::performance::blur",
+			transform: (v) => v == null ? PERF_BLUR_DEFAULT : !!v
+		});
 		if (![
 			"light",
 			"dark",
@@ -141,6 +161,12 @@ var Themer = class {
 			this._log.fn(o("mode.subscribe")).debug("mode change ->", v + (v === "dark" ? " 🌙" : " 🔆"), { this: this });
 			if (typeof v === "undefined") throw new Error("Mode is undefined.");
 			if (this._initialized) this.applyTheme();
+		});
+		this.#addSub(this.shadows, () => {
+			if (this._initialized) this.#applyPerformanceAttrs();
+		});
+		this.#addSub(this.blur, () => {
+			if (this._initialized) this.#applyPerformanceAttrs();
 		});
 		this._targets.add(this.node);
 		if (opts.autoInit) this.init();
@@ -254,8 +280,17 @@ var Themer = class {
 			target.setAttribute("theme", theme.title);
 			target.setAttribute("mode", this.activeMode);
 		}
+		this.#applyPerformanceAttrs(targets);
 		return this;
 	};
+	#applyPerformanceAttrs(targets = [...this._targets]) {
+		const layers = this.shadows.value;
+		const blur = this.blur.value ? "on" : "off";
+		for (const target of targets) {
+			target.setAttribute("data-shadows", String(layers));
+			target.setAttribute("data-blur", blur);
+		}
+	}
 	/**
 	* Resets to the default theme, 'system' mode, and no other themes; forgets {@link userThemes}.
 	*/

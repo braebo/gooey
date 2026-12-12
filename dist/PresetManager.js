@@ -332,7 +332,6 @@ var PresetManager = class {
 			value: this.activePreset.value,
 			options: this.presets.value
 		});
-		this._presetsInput._undoable = false;
 		let first = true;
 		this._presetsInput.on("change", (value) => {
 			if (first) {

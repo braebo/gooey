@@ -229,6 +229,11 @@ interface FolderOptions {
    */
   saveable?: boolean;
   /**
+   * When `false`, inputs in this folder and its descendants never commit to the undo manager.
+   * @default true
+   */
+  undoable?: boolean;
+  /**
    * The order in which this input should appear in its folder relative to the other inputs.
    * - To force an input to be first *(at the top of its folder)*, set `order` to `0` or below.
    * - To force an input to be last *(at the bottom of its folder)*, set `order` to any number
@@ -324,6 +329,11 @@ declare class Folder {
    * @default true
    */
   saveable: boolean;
+  /**
+   * When `false`, inputs in this folder and its descendants never commit to the undo manager.
+   * @default true
+   */
+  undoable: boolean;
   /**
    * The child folders of this folder.
    */

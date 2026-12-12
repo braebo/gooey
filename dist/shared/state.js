@@ -34,10 +34,13 @@ import { localStorageStore } from "./localStorageStore.js";
 * ```
 */
 function state(defaultValue, options) {
-	const store = options?.key ? localStorageStore(options.key, defaultValue, {
+	const transform = options?.transform;
+	const initial = transform ? transform(defaultValue) : defaultValue;
+	const store = options?.key ? localStorageStore(options.key, initial, {
 		debounce: options?.debounce,
-		onChange: options?.onChange
-	}) : writable(defaultValue);
+		onChange: options?.onChange,
+		transform
+	}) : writable(initial);
 	function enhanceStore(enhancer) {
 		if (enhancer) enhancer(store);
 	}
@@ -75,6 +78,11 @@ function state(defaultValue, options) {
 			};
 		}
 	});
+	if (transform && !options?.key) {
+		const rawSet = store.set;
+		store.set = (v) => rawSet(transform(v));
+		store.update = (fn) => store.set(fn(get(store)));
+	}
 	return {
 		...store,
 		isState: true,

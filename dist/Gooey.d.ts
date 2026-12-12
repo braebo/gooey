@@ -5,10 +5,12 @@ import { ResizableOptions } from "./shared/resizable.js";
 import { Placement } from "./shared/place.js";
 import { WindowInstance, WindowManager } from "./shared/WindowManager.js";
 import { Theme, ThemeDefinition } from "./styles/themer/types.js";
+import { Themer, ThemerPerformanceOptions, ThemerShadowLayers } from "./styles/themer/Themer.js";
 import { PresetManager } from "./PresetManager.js";
-import { Themer } from "./styles/themer/Themer.js";
 
 //#region src/Gooey.d.ts
+type GooeyShadowLayers = ThemerShadowLayers;
+type GooeyPerformanceOptions = ThemerPerformanceOptions;
 type GooeyTheme = 'vanilla' | 'flat' | 'scout' | (string & {});
 /** Sides and corners passed through to the root window's resize grabbers. */
 type GooeyResizableOptions = Partial<Pick<ResizableOptions, 'sides' | 'corners'>>;
@@ -207,6 +209,12 @@ interface GooeyOptions {
     x?: number;
     y?: number;
   };
+  /**
+   * Initial performance toggles for shadows and backdrop blur. Stored values from
+   * {@link GooeyStorageOptions.performance|storage.performance} win when persistence is on.
+   * @default { shadows: 4, blur: true }
+   */
+  performance?: GooeyPerformanceOptions;
 }
 /**
  * Defines which properties to persist in localStorage, and under which
@@ -259,6 +267,11 @@ interface GooeyStorageOptions {
    * @default true
    */
   presets?: boolean;
+  /**
+   * Whether to persist {@link GooeyPerformanceOptions|performance} (shadow layers and blur).
+   * @default true
+   */
+  performance?: boolean;
 }
 interface GooeyPreset {
   __type: 'GooeyPreset';
@@ -451,6 +464,9 @@ declare class Gooey {
    */
   get maxHeight(): string;
   set maxHeight(v: number | string);
+  /** Live {@link GooeyPerformanceOptions|performance} toggles for shadows and blur. */
+  get performance(): GooeyPerformanceOptions;
+  set performance(v: GooeyPerformanceOptions);
   private _readRootVar;
   private _writeRootVar;
   revealTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -506,5 +522,5 @@ declare class Gooey {
   dispose: () => void;
 }
 //#endregion
-export { GUI_DEFAULTS, GUI_STORAGE_DEFAULTS, GUI_WINDOWMANAGER_DEFAULTS, Gooey, GooeyElements, GooeyOptions, GooeyPreset, GooeyStorageOptions };
+export { GUI_DEFAULTS, GUI_STORAGE_DEFAULTS, GUI_WINDOWMANAGER_DEFAULTS, Gooey, GooeyElements, GooeyOptions, GooeyPerformanceOptions, GooeyPreset, GooeyShadowLayers, GooeyStorageOptions };
 //# sourceMappingURL=Gooey.d.ts.map

@@ -370,12 +370,24 @@ var Input = class Input {
 		this._undoLock = false;
 		this.commit(commit);
 	};
+	#isUndoable() {
+		let folder = this.folder;
+		for (;;) {
+			if (folder.undoable === false) return false;
+			if (folder.isRoot) return true;
+			folder = folder.parentFolder;
+		}
+	}
 	/**
 	* Commits a change to the input's value to the undo manager.
 	*/
 	commit(commit) {
 		commit.from ??= this.state.value;
 		commit.target ??= this;
+		if (!this.#isUndoable()) {
+			this.__log.fn("commit").debug("skipped commit for non-undoable folder input");
+			return;
+		}
 		if (this._undoLock) {
 			this.__log.fn("commit").debug("prevented commit while locked");
 			return;

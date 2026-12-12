@@ -63,6 +63,11 @@ interface StateOptions<T> extends Partial<Writable<T>> {
    * updated and all subscribers have been notified.
    */
   onChange?: (v: T) => void;
+  /**
+   * Runs on every write (`set`, `update`, `value =`) and on keyed reads from localStorage,
+   * so the store only ever holds what it returns: a clamp or a coercion.
+   */
+  transform?: (v: T) => T;
 }
 /**
  * An advanced store factory with additional features:

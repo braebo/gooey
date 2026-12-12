@@ -445,6 +445,12 @@ export interface FolderOptions {
 	saveable?: boolean
 
 	/**
+	 * When `false`, inputs in this folder and its descendants never commit to the undo manager.
+	 * @default true
+	 */
+	undoable?: boolean
+
+	/**
 	 * The order in which this input should appear in its folder relative to the other inputs.
 	 * - To force an input to be first *(at the top of its folder)*, set `order` to `0` or below.
 	 * - To force an input to be last *(at the bottom of its folder)*, set `order` to any number
@@ -577,6 +583,7 @@ const FOLDER_DEFAULTS = Object.freeze({
 	hidden: false,
 	controls: new Map(),
 	saveable: true,
+	undoable: true,
 	disabled: false,
 }) satisfies Omit<FolderOptions, 'container'>
 
@@ -632,6 +639,12 @@ export class Folder {
 	 * @default true
 	 */
 	saveable: boolean
+
+	/**
+	 * When `false`, inputs in this folder and its descendants never commit to the undo manager.
+	 * @default true
+	 */
+	undoable: boolean
 
 	/**
 	 * The child folders of this folder.
@@ -857,6 +870,7 @@ export class Folder {
 		this.closed = state(opts.closed)
 
 		this.saveable = !!opts.saveable
+		this.undoable = opts.undoable !== false
 
 		if (this.isRoot || opts.searchable) {
 			new Search(this)
@@ -1329,9 +1343,7 @@ export class Folder {
 			title: this.title,
 			// closed: this.closed.value,
 			hidden: toFn(this._hidden)(),
-			children: this.children
-				.filter(c => c.title !== this.gooey!.elements.settingsFolder.title && c.saveable)
-				.map(child => child.save()),
+			children: this.children.filter(c => c.saveable).map(child => child.save()),
 			inputs: Array.from(this.inputs.values())
 				.filter(i => i.opts.saveable)
 				.map(input => input.save()),

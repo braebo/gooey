@@ -95,6 +95,11 @@ export interface StateOptions<T> extends Partial<Writable<T>> {
 	 * updated and all subscribers have been notified.
 	 */
 	onChange?: (v: T) => void
+	/**
+	 * Runs on every write (`set`, `update`, `value =`) and on keyed reads from localStorage,
+	 * so the store only ever holds what it returns: a clamp or a coercion.
+	 */
+	transform?: (v: T) => T
 }
 
 /**
@@ -129,12 +134,16 @@ export interface StateOptions<T> extends Partial<Writable<T>> {
  * ```
  */
 export function state<T>(defaultValue: T, options?: StateOptions<T>): State<T> {
+	const transform = options?.transform
+	const initial = transform ? transform(defaultValue) : defaultValue
+
 	const store = options?.key
-		? localStorageStore(options.key, defaultValue, {
+		? localStorageStore(options.key, initial, {
 				debounce: options?.debounce,
 				onChange: options?.onChange,
+				transform,
 			})
-		: writable(defaultValue)
+		: writable(initial)
 
 	function enhanceStore<S>(enhancer: (store: State<S>) => void) {
 		if (enhancer) enhancer(store as unknown as State<S>)
@@ -179,7 +188,11 @@ export function state<T>(defaultValue: T, options?: StateOptions<T>): State<T> {
 		}
 	})
 
-	// if (options?.set) store.set = options.set
+	if (transform && !options?.key) {
+		const rawSet = store.set
+		store.set = (v: T) => rawSet(transform(v))
+		store.update = (fn: (v: T) => T) => store.set(fn(get(store)))
+	}
 
 	return {
 		...store,

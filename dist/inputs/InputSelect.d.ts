@@ -88,11 +88,6 @@ declare class InputSelect<TValueType extends ValidInputValue = any> extends Inpu
    */
   set(v: TValueType): void;
   /**
-   * Whether a pick or a {@link set} records an undo step.  The preset menu records its own.
-   * @internal
-   */
-  _undoable: boolean;
-  /**
    * Selects the given {@link LabeledOption} and updates the ui.
    * Use this when you have the full labeled option.
    */

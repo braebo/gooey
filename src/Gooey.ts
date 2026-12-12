@@ -1,6 +1,10 @@
 import type { WindowInstance, WindowManagerOptions } from './shared/WindowManager'
 import type { ThemeDefinition, ThemeMode } from './styles/themer/types'
-import type { ThemerOptions } from './styles/themer/Themer'
+import type {
+	ThemerOptions,
+	ThemerPerformanceOptions,
+	ThemerShadowLayers,
+} from './styles/themer/Themer'
 import type { FolderOptions, FolderPreset } from './Folder'
 import type { ResizableOptions } from './shared/resizable'
 import type { DraggableOptions } from './shared/draggable'
@@ -30,6 +34,10 @@ import { place } from './shared/place'
 import { Folder } from './Folder'
 
 //#region Types ························································································¬
+
+export type GooeyShadowLayers = ThemerShadowLayers
+
+export type GooeyPerformanceOptions = ThemerPerformanceOptions
 
 type GooeyTheme = 'vanilla' | 'flat' | 'scout' | (string & {})
 
@@ -250,6 +258,13 @@ export interface GooeyOptions {
 	 * @default { x: 0, y: 0 }
 	 */
 	offset?: { x?: number; y?: number }
+
+	/**
+	 * Initial performance toggles for shadows and backdrop blur. Stored values from
+	 * {@link GooeyStorageOptions.performance|storage.performance} win when persistence is on.
+	 * @default { shadows: 4, blur: true }
+	 */
+	performance?: GooeyPerformanceOptions
 }
 
 export interface GooeyOptionsInternal extends GooeyOptions {
@@ -323,6 +338,12 @@ export interface GooeyStorageOptions {
 	 * @default true
 	 */
 	presets?: boolean
+
+	/**
+	 * Whether to persist {@link GooeyPerformanceOptions|performance} (shadow layers and blur).
+	 * @default true
+	 */
+	performance?: boolean
 }
 
 export interface GooeyPreset {
@@ -344,6 +365,7 @@ export const GUI_STORAGE_DEFAULTS: GooeyStorageOptions = {
 	presets: true,
 	position: false,
 	size: false,
+	performance: true,
 } as const
 
 /**
@@ -639,6 +661,7 @@ export class Gooey {
 			...settingsOpts,
 			closed: settingsFolderClosed,
 			saveable: false,
+			undoable: false,
 			presetId: 'gooey_settings',
 			// Built either way, so the themer and preset manager are unchanged -- with no
 			// button in the toolbar there's simply no way into it.
@@ -661,11 +684,13 @@ export class Gooey {
 			this.themer = this._createThemer(this.elements.settingsFolder)!
 			this._isThemerOwner = true
 		}
-		// The themer stamps the wrapper; the root is this gooey's to stamp (`.gooey-root[mode]`).
+		// The themer stamps theme, mode, and performance attrs on its targets (including the wrapper);
+		// the root is this gooey's to stamp (`.gooey-root[theme]` / `[mode]`).
 		const reflect = () => {
 			this.folder.element.setAttribute('theme', this.themer.theme.value.title)
 			this.folder.element.setAttribute('mode', this.themer.activeMode)
 		}
+		reflect()
 		this.folder.evm.add(this.themer.theme.subscribe(reflect))
 		this.folder.evm.add(this.themer.mode.subscribe(reflect))
 		this.presetManager = this._createPresetManager(this.elements.settingsFolder)
@@ -769,6 +794,19 @@ export class Gooey {
 	}
 	set maxHeight(v: number | string) {
 		this._writeRootVar('max-height', v)
+	}
+
+	/** Live {@link GooeyPerformanceOptions|performance} toggles for shadows and blur. */
+	get performance(): GooeyPerformanceOptions {
+		return { shadows: this.themer.shadows.value, blur: this.themer.blur.value }
+	}
+	set performance(v: GooeyPerformanceOptions) {
+		if (v.shadows !== undefined) {
+			this.themer.shadows.set(v.shadows)
+		}
+		if (v.blur !== undefined) {
+			this.themer.blur.set(v.blur)
+		}
 	}
 
 	private _readRootVar(name: 'min-width' | 'max-width' | 'max-height'): string {
@@ -898,11 +936,16 @@ export class Gooey {
 		this._log.fn('createThemer').debug({ folder })
 		let finalThemer = undefined as Themer | undefined
 		const themer = (this.opts as GooeyOptionsInternal)._themer
+		const storage = this.opts.storage
+		const persistPerf =
+			storage !== false && (typeof storage !== 'object' || storage.performance !== false)
 		const themerOptions: Partial<ThemerOptions> = {
 			localStorageKey: this.opts.storage ? this.opts.storage.key + '::themer' : undefined,
 			mode: this.opts.themeMode,
 			autoInit: !this.themer,
 			persistent: !!(this.opts.storage && this.opts.storage.theme),
+			persistPerformance: persistPerf,
+			...(this.opts.performance !== undefined ? { performance: this.opts.performance } : {}),
 			themes: this.opts.themes,
 			theme: this.opts.themes.find(t => t.title === this.opts.theme),
 			vars: GUI_VARS,
@@ -931,9 +974,6 @@ export class Gooey {
 				options: finalThemer.themes.value,
 				// }, { labelKey: 'title' })
 			})
-
-			// The panel's own setting, like the mode buttons beside it: undo is for the person's values.
-			themeInput._undoable = false
 
 			// By title: the themer's current copy of the theme, which a consumer may have replaced in
 			// `themes` (a live-synced palette).  Nothing when that title is already the active one:
@@ -977,6 +1017,36 @@ export class Gooey {
 			uiFolder.evm.add(
 				finalThemer.mode.subscribe(v => {
 					modeButtons.setActive(v)
+				}),
+			)
+
+			const shadowsInput = uiFolder.addNumber('shadows', finalThemer.shadows.value, {
+				min: 0,
+				max: 4,
+				step: 1,
+				presetId: `${uiFolder.presetId}__shadows`,
+			})
+			shadowsInput.on('change', v => {
+				// Clamped in Themer's shadows state setter; number input is wider than ThemerShadowLayers.
+				finalThemer.shadows.set(v as ThemerShadowLayers)
+			})
+			uiFolder.evm.add(
+				finalThemer.shadows.subscribe(layers => {
+					if (shadowsInput.state.value !== layers) {
+						shadowsInput.state.set(layers)
+					}
+				}),
+			)
+
+			const blurInput = uiFolder.addSwitch('blur', finalThemer.blur.value, {
+				presetId: `${uiFolder.presetId}__blur`,
+			})
+			blurInput.on('change', v => finalThemer.blur.set(v))
+			uiFolder.evm.add(
+				finalThemer.blur.subscribe(on => {
+					if (blurInput.state.value !== on) {
+						blurInput.state.set(on)
+					}
 				}),
 			)
 		}

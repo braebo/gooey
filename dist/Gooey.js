@@ -28,7 +28,8 @@ const GUI_STORAGE_DEFAULTS = {
 	theme: true,
 	presets: true,
 	position: false,
-	size: false
+	size: false,
+	performance: true
 };
 /**
 * The default {@link WindowManagerOptions} for a {@link Gooey}'s
@@ -289,6 +290,7 @@ var Gooey = class Gooey {
 			...settingsOpts,
 			closed: settingsFolderClosed,
 			saveable: false,
+			undoable: false,
 			presetId: "gooey_settings",
 			hidden: opts.settingsFolder === false
 		});
@@ -307,6 +309,7 @@ var Gooey = class Gooey {
 			this.folder.element.setAttribute("theme", this.themer.theme.value.title);
 			this.folder.element.setAttribute("mode", this.themer.activeMode);
 		};
+		reflect();
 		this.folder.evm.add(this.themer.theme.subscribe(reflect));
 		this.folder.evm.add(this.themer.mode.subscribe(reflect));
 		this.presetManager = this._createPresetManager(this.elements.settingsFolder);
@@ -395,6 +398,17 @@ var Gooey = class Gooey {
 	set maxHeight(v) {
 		this._writeRootVar("max-height", v);
 	}
+	/** Live {@link GooeyPerformanceOptions|performance} toggles for shadows and blur. */
+	get performance() {
+		return {
+			shadows: this.themer.shadows.value,
+			blur: this.themer.blur.value
+		};
+	}
+	set performance(v) {
+		if (v.shadows !== void 0) this.themer.shadows.set(v.shadows);
+		if (v.blur !== void 0) this.themer.blur.set(v.blur);
+	}
 	_readRootVar(name) {
 		const inline = this.folder.element.style.getPropertyValue(`--gooey-root_${name}`);
 		if (inline) return inline.trim();
@@ -471,11 +485,15 @@ var Gooey = class Gooey {
 		this._log.fn("createThemer").debug({ folder });
 		let finalThemer = void 0;
 		const themer = this.opts._themer;
+		const storage = this.opts.storage;
+		const persistPerf = storage !== false && (typeof storage !== "object" || storage.performance !== false);
 		const themerOptions = {
 			localStorageKey: this.opts.storage ? this.opts.storage.key + "::themer" : void 0,
 			mode: this.opts.themeMode,
 			autoInit: !this.themer,
 			persistent: !!(this.opts.storage && this.opts.storage.theme),
+			persistPerformance: persistPerf,
+			...this.opts.performance !== void 0 ? { performance: this.opts.performance } : {},
 			themes: this.opts.themes,
 			theme: this.opts.themes.find((t) => t.title === this.opts.theme),
 			vars: GUI_VARS
@@ -488,7 +506,6 @@ var Gooey = class Gooey {
 				value: finalThemer.theme.value,
 				options: finalThemer.themes.value
 			});
-			themeInput._undoable = false;
 			themeInput.on("change", (v) => {
 				if (v.title === finalThemer.theme.value.title) return;
 				finalThemer.theme.set(finalThemer.getTheme(v.title) ?? v);
@@ -518,6 +535,23 @@ var Gooey = class Gooey {
 			});
 			uiFolder.evm.add(finalThemer.mode.subscribe((v) => {
 				modeButtons.setActive(v);
+			}));
+			const shadowsInput = uiFolder.addNumber("shadows", finalThemer.shadows.value, {
+				min: 0,
+				max: 4,
+				step: 1,
+				presetId: `${uiFolder.presetId}__shadows`
+			});
+			shadowsInput.on("change", (v) => {
+				finalThemer.shadows.set(v);
+			});
+			uiFolder.evm.add(finalThemer.shadows.subscribe((layers) => {
+				if (shadowsInput.state.value !== layers) shadowsInput.state.set(layers);
+			}));
+			const blurInput = uiFolder.addSwitch("blur", finalThemer.blur.value, { presetId: `${uiFolder.presetId}__blur` });
+			blurInput.on("change", (v) => finalThemer.blur.set(v));
+			uiFolder.evm.add(finalThemer.blur.subscribe((on) => {
+				if (blurInput.state.value !== on) blurInput.state.set(on);
 			}));
 		}
 		return finalThemer;

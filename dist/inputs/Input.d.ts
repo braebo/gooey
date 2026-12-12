@@ -167,6 +167,7 @@ type InputEvents<T extends ValidInputValue = ValidInputValue> = {
  * @template TType - A string-literal type brand.  Identical to the input class name.
  */
 declare abstract class Input<TValueType extends ValidInputValue = ValidInputValue, TOptions extends ValidInputOptions = InputOptions, TElements extends ElementMap = ElementMap, TEvents extends InputEvents = InputEvents<TValueType>, TType extends InputType = InputType, T__TYPE = (typeof INPUT_TYPE_MAP)[TType]> {
+  #private;
   folder: Folder;
   abstract readonly __type: TType;
   /**
@@ -342,7 +343,7 @@ declare abstract class Input<TValueType extends ValidInputValue = ValidInputValu
    * gooey lands.
    */
   protected readBinding(): void;
-  save(overrides?: Partial<InputPreset<TOptions>>): Omit<InputOptions<any, Record<any, any>>, "title" | "saveable"> & {
+  save(overrides?: Partial<InputPreset<TOptions>>): Omit<InputOptions<any, Record<any, any>>, "saveable" | "title"> & {
     __type: InputOptionType;
     presetId: string;
     title: string;

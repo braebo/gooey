@@ -44,6 +44,7 @@ const FOLDER_DEFAULTS = Object.freeze({
 	hidden: false,
 	controls: /* @__PURE__ */ new Map(),
 	saveable: true,
+	undoable: true,
 	disabled: false
 });
 /**
@@ -92,6 +93,11 @@ var Folder = class Folder {
 	* @default true
 	*/
 	saveable;
+	/**
+	* When `false`, inputs in this folder and its descendants never commit to the undo manager.
+	* @default true
+	*/
+	undoable;
 	/**
 	* The child folders of this folder.
 	*/
@@ -222,6 +228,7 @@ var Folder = class Folder {
 		}
 		this.closed = state(opts.closed);
 		this.saveable = !!opts.saveable;
+		this.undoable = opts.undoable !== false;
 		if (this.isRoot || opts.searchable) new Search(this);
 		this.element.classList.add("instant");
 		this.initialHeaderHeight = this.elements.header.scrollHeight;
@@ -558,7 +565,7 @@ var Folder = class Folder {
 			id: this.presetId,
 			title: this.title,
 			hidden: toFn(this._hidden)(),
-			children: this.children.filter((c) => c.title !== this.gooey.elements.settingsFolder.title && c.saveable).map((child) => child.save()),
+			children: this.children.filter((c) => c.saveable).map((child) => child.save()),
 			inputs: Array.from(this.inputs.values()).filter((i) => i.opts.saveable).map((input) => input.save())
 		};
 	}

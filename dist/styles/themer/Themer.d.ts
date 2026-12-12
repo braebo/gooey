@@ -3,7 +3,11 @@ import { ElementOrSelector } from "../../shared/select.js";
 import { ExtendedVars, ModeColors, Theme, ThemeDefinition, ThemeMode, ThemeTitle } from "./types.js";
 
 //#region src/styles/themer/Themer.d.ts
-
+type ThemerShadowLayers = 0 | 1 | 2 | 3 | 4;
+interface ThemerPerformanceOptions {
+  shadows?: ThemerShadowLayers;
+  blur?: boolean;
+}
 /**
  * Options for the {@link Themer} class.
  */
@@ -37,6 +41,17 @@ interface ThemerOptions {
    * @default {}
    */
   vars?: ExtendedVars;
+  /**
+   * Initial shadow-layer and backdrop-blur display preferences.
+   * @default { shadows: 4, blur: true }
+   */
+  performance?: ThemerPerformanceOptions;
+  /**
+   * Whether to persist {@link performance} under {@link localStorageKey}, whatever
+   * {@link persistent} says.
+   * @default true
+   */
+  persistPerformance?: boolean;
 }
 /**
  * The `Themer` class manages multiple customizable themes.  These themes
@@ -106,6 +121,10 @@ declare class Themer {
    * to localStorage and used to restore the mode on page load.
    */
   mode: State<'light' | 'dark' | 'system'>;
+  /** Panel-wide shadow layer cap (0–4). */
+  shadows: State<ThemerShadowLayers>;
+  /** Frosted-glass backdrop blur on root content and select menus. */
+  blur: State<boolean>;
   private _initialized;
   private _prefersDark;
   private _unsubs;
@@ -170,5 +189,5 @@ declare class Themer {
   dispose(): void;
 }
 //#endregion
-export { Themer, ThemerOptions };
+export { Themer, ThemerOptions, ThemerPerformanceOptions, ThemerShadowLayers };
 //# sourceMappingURL=Themer.d.ts.map

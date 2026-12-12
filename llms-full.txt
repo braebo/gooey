@@ -545,7 +545,9 @@ voice.on('change', () => knob.refresh())
 
 `input.set(v)` fires `change`; `input.refresh()` re-reads the binding and emits only `refresh` — the path for an update you don't want echoed to your own change handler.
 
-`storage: true` persists `closed`, `theme`, and `presets`; `position` and `size` are opt-in (`storage: { position: true }`); `hidden` is never persisted.
+`storage: true` persists `closed`, `theme`, `presets`, and performance toggles; `position` and `size` are opt-in (`storage: { position: true }`); `hidden` is never persisted.
+
+**Performance** — `performance: { shadows: 4, blur: true }` is the default look. Lower `shadows` (0–4) drops multi-layer `box-shadow` layers in the panel and its select menus; at `0`, every `box-shadow` and `text-shadow` there is off (a gradient stop keeps its ring, which marks the selected stop). Tooltips sit outside the panel and keep theirs. Turn `blur` off to skip `backdrop-filter` frosted glass on the root content and select menus. Settings → UI exposes the same toggles; they persist under `storage.performance` (on by default, and apart from `storage.theme`). Use `gooey.performance = { … }` from code.
 
 `gui.window?.resize({ width, height })` sizes the panel from code — either dimension can be omitted, each clamps to the bounds and the root's own `min-width` / `max-width`, and the result persists like a drag on the grabber.
 
@@ -1756,6 +1758,18 @@ true
 > **settingsFolder**: [`Folder`](#folder)
 
 The folder containing Gooey instance settings, like the `ui` and `presets` sections.
+
+##### undoable
+
+> **undoable**: `boolean`
+
+When `false`, inputs in this folder and its descendants never commit to the undo manager.
+
+###### Default
+
+```ts
+true
+```
 
 #### Accessors
 
@@ -3632,6 +3646,32 @@ The narrowest the gooey may be.  See [GooeyOptions.minWidth](#minwidth-1).
 ###### v
 
 `string` \| `number`
+
+###### Returns
+
+`void`
+
+##### performance
+
+###### Get Signature
+
+> **get** **performance**(): `ThemerPerformanceOptions`
+
+Live [performance](#gooeyperformanceoptions) toggles for shadows and blur.
+
+###### Returns
+
+`ThemerPerformanceOptions`
+
+###### Set Signature
+
+> **set** **performance**(`v`): `void`
+
+###### Parameters
+
+###### v
+
+`ThemerPerformanceOptions`
 
 ###### Returns
 
@@ -6774,6 +6814,19 @@ Disposing a child leaves the parent's window manager and themer alone.
 undefined
 ```
 
+##### performance?
+
+> `optional` **performance?**: `ThemerPerformanceOptions`
+
+Initial performance toggles for shadows and backdrop blur. Stored values from
+[storage.performance](#performance-2) win when persistence is on.
+
+###### Default
+
+```ts
+{ shadows: 4, blur: true }
+```
+
 ##### position
 
 > **position**: `Placement` \| \{ `x`: `number`; `y`: `number`; \}
@@ -6996,6 +7049,18 @@ are replaced with spaces.  For example, a gooey titled `"Foo Bar"` is stored as
 
 ```ts
 "default"
+```
+
+##### performance?
+
+> `optional` **performance?**: `boolean`
+
+Whether to persist [performance](#gooeyperformanceoptions) (shadow layers and blur).
+
+###### Default
+
+```ts
+true
 ```
 
 ##### position?
@@ -14715,6 +14780,12 @@ The title of the currently active [theme](#theme-3).
 When [ThemerOptions.persistent](#persistent) is `true`, this value is
 saved to localStorage and used to restore the theme on page load.
 
+##### blur
+
+> **blur**: `UnionState`\<`boolean`\>
+
+Frosted-glass backdrop blur on root content and select menus.
+
 ##### mode
 
 > **mode**: `UnionState`\<`"light"` \| `"dark"` \| `"system"`\>
@@ -14733,6 +14804,12 @@ to localStorage and used to restore the mode on page load.
 
 The first target — every target gets the theme's css vars and the `theme` / `mode`
 attributes on each apply; [attach](#attach) adds more.
+
+##### shadows
+
+> **shadows**: `UnionState`\<`ThemerShadowLayers`\>
+
+Panel-wide shadow layer cap (0–4).
 
 ##### theme
 
@@ -14962,12 +15039,37 @@ undefined
 
 > `optional` **mode?**: [`ThemeMode`](#thememode-1)
 
+##### performance?
+
+> `optional` **performance?**: `ThemerPerformanceOptions`
+
+Initial shadow-layer and backdrop-blur display preferences.
+
+###### Default
+
+```ts
+{ shadows: 4, blur: true }
+```
+
 ##### persistent
 
 > **persistent**: `boolean`
 
 Whether to persist the active theme title and mode in localStorage.
 Needs a [localStorageKey](#localstoragekey); without one nothing persists.
+
+###### Default
+
+```ts
+true
+```
+
+##### persistPerformance?
+
+> `optional` **persistPerformance?**: `boolean`
+
+Whether to persist [performance](#performance-3) under [localStorageKey](#localstoragekey), whatever
+[persistent](#persistent) says.
 
 ###### Default
 
@@ -15872,6 +15974,18 @@ Arbitrary variables that can be added to a theme.
 #### Index Signature
 
 \[`key`: `string`\]: `Partial`\<[`VariableDefinition`](#variabledefinition)\>
+
+***
+
+### GooeyPerformanceOptions
+
+> **GooeyPerformanceOptions** = `ThemerPerformanceOptions`
+
+***
+
+### GooeyShadowLayers
+
+> **GooeyShadowLayers** = `ThemerShadowLayers`
 
 ***
 

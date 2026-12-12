@@ -56,9 +56,12 @@ const localStorageStore = (key, initial, options) => {
 			return value;
 		};
 	}
+	const transform = options?.transform;
+	const applyTransform = (value) => transform ? transform(value) : value;
 	const set = (value) => {
-		currentValue = value;
 		if (typeof value === "string" && value.startsWith("\"") && value.endsWith("\"")) value = deserialize(value);
+		value = applyTransform(value);
+		currentValue = value;
 		setStore(value);
 		setItem(value);
 		options?.onChange?.(value);
@@ -110,7 +113,7 @@ const localStorageStore = (key, initial, options) => {
 			currentValue = initial;
 			setStore(initial);
 		} else try {
-			const parsed = deserialize(localValue);
+			const parsed = applyTransform(deserialize(localValue));
 			setStore(parsed);
 			currentValue = parsed;
 		} catch (e) {
