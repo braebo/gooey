@@ -142,10 +142,10 @@ export class FolderMacro {
 	/** The folder's inputs as they stand, keyed by input id: the values a macro can carry. */
 	look(): Look {
 		const look: Look = {}
-		for (const [, input] of this.folder.allInputs) {
+		for (const [id, input] of this.#inputs()) {
 			if (!input.opts.saveable) continue
 			const v = toMacroValue((input.state as { value: unknown }).value)
-			if (v !== undefined) look[input.id] = v
+			if (v !== undefined) look[id] = v
 		}
 		return look
 	}
@@ -188,9 +188,16 @@ export class FolderMacro {
 		this.element.remove()
 	}
 
+	/**
+	 * Every input of the folder and its child folders, by id.  Walked folder by folder and not
+	 * through `folder.allInputs`, which merges by title and so keeps one of two same-titled
+	 * inputs in different child folders.
+	 */
 	#inputs(): Map<string, ValidInput> {
 		const byId = new Map<string, ValidInput>()
-		for (const [, input] of this.folder.allInputs) byId.set(input.id, input)
+		for (const folder of [this.folder, ...this.folder.allChildren]) {
+			for (const input of folder.inputs.values()) byId.set(input.id, input)
+		}
 		return byId
 	}
 
@@ -204,10 +211,7 @@ export class FolderMacro {
 		if (!this.isSet) return
 		const inputs = this.#inputs()
 		const want = macroAt(this.#mapping, this.#t)
-		const undo = this.folder.gooey?._undoManager
-		this.#applying = true
-		if (undo) undo.lockedExternally = true
-		try {
+		const write = () => {
 			for (const key of Object.keys(want)) {
 				const input = inputs.get(key)
 				if (!input) continue
@@ -215,10 +219,14 @@ export class FolderMacro {
 				if (now !== undefined && macroValuesEqual(now, want[key])) continue
 				;(input as { set: (v: unknown) => unknown }).set(want[key])
 			}
+		}
+		const undo = this.folder.gooey?._undoManager
+		this.#applying = true
+		try {
+			// One sweep is many writes and no undo step.
+			undo ? undo.silently(write) : write()
 		} finally {
 			this.#applying = false
-			// After the microtask, as `Gooey.load` does, so commits the inputs queue are dropped too.
-			if (undo) Promise.resolve().then(() => (undo.lockedExternally = false))
 		}
 	}
 

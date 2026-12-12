@@ -129,16 +129,65 @@ describe('FolderMacro', () => {
 		p.gooey.dispose()
 	})
 
-	test('a preset saved without a macro leaves a captured one alone', () => {
+	test('a preset from before the macro existed leaves a captured one alone', () => {
 		const p = panel('macro old preset')
 		const before = p.gooey.save('before any macro')
-		expect(before.data.children.find(c => c.title === 'glow')?.macro).toBeUndefined()
+		delete before.data.children.find(c => c.title === 'glow')!.macro
 
 		captureBoth(p)
 		const mapping = p.macro.save().mapping
 		p.gooey.load(before)
 		expect(p.gain.state.value).toBe(0)
 		expect(p.macro.save().mapping).toEqual(mapping)
+		p.gooey.dispose()
+	})
+
+	test('a preset saved while the macro was empty clears a captured one', () => {
+		const p = panel('macro empty preset')
+		const empty = p.gooey.save('macro still empty')
+		expect(empty.data.children.find(c => c.title === 'glow')?.macro).toEqual({ t: 0, mapping: {} })
+
+		captureBoth(p)
+		p.gooey.load(empty)
+		expect(p.macro.isSet).toBe(false)
+		expect(p.macro.captured).toEqual({ a: false, b: false })
+		expect(p.macro.element.classList.contains('gooey-macro-set')).toBe(false)
+		p.gooey.dispose()
+	})
+
+	test('two child folders with a same-titled input are both swept', () => {
+		const gooey = new Gooey({ title: 'macro same titles', storage: false })
+		const folder = gooey.addFolder('layers')
+		const near = folder.addFolder('near').addNumber('speed', 0, { min: 0, max: 10, step: 0.01 })
+		const far = folder.addFolder('far').addNumber('speed', 0, { min: 0, max: 10, step: 0.01 })
+		const macro = folder.addMacro()
+
+		macro.capture('a')
+		near.set(4)
+		far.set(8)
+		macro.capture('b')
+		expect(Object.keys(macro.mapping).sort()).toEqual([near.id, far.id].sort())
+
+		macro.set(0.5)
+		expect(near.state.value).toBeCloseTo(2)
+		expect(far.state.value).toBeCloseTo(4)
+		gooey.dispose()
+	})
+
+	test('a sweep records no undo step, and a hand on an input afterwards still does', async () => {
+		const p = panel('macro undo')
+		captureBoth(p)
+		await Promise.resolve()
+		const undo = p.gooey._undoManager
+		const before = undo.stack.length
+
+		p.macro.set(0.2)
+		p.macro.set(0.6)
+		expect(undo.stack.length).toBe(before)
+
+		await Promise.resolve()
+		p.gain.set(1)
+		expect(undo.stack.length).toBe(before + 1)
 		p.gooey.dispose()
 	})
 

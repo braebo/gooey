@@ -527,7 +527,7 @@ export interface FolderPreset {
 	hidden: boolean
 	children: FolderPreset[]
 	inputs: InputPreset<any>[]
-	/** The folder's {@link FolderMacro}, when it has one with both looks captured. */
+	/** The folder's {@link FolderMacro}, when it has one; its mapping is empty until both looks are captured. */
 	macro?: MacroState
 }
 
@@ -1358,7 +1358,8 @@ export class Folder {
 				.map(input => input.save()),
 		}
 
-		if (this.macro?.isSet) preset.macro = this.macro.save()
+		// Saved even when empty, so a missing field only ever means "saved before the macro existed".
+		if (this.macro) preset.macro = this.macro.save()
 
 		return preset
 	}
@@ -1423,8 +1424,8 @@ export class Folder {
 			child.load(folderPreset)
 		}
 
-		// Last, and it writes no input: the preset's own values stay what the inputs hold.  A preset
-		// saved without a macro leaves a captured one alone.
+		// Last, and it writes no input: the preset's own values stay what the inputs hold.  An empty
+		// saved macro clears this one; a preset from before the macro existed leaves it alone.
 		if (preset.macro && this.macro) this.macro.load(preset.macro)
 
 		return this

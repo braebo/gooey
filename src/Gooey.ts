@@ -879,15 +879,7 @@ export class Gooey {
 		// todo - this isn't working, it's being unset immediately somewhere...
 		this.dirty = false
 
-		this._undoManager.lockedExternally = true
-		try {
-			this.folder.load(preset.data)
-		} finally {
-			// Scheduled even when the load throws, or the history would stay locked for good.
-			Promise.resolve().then(() => {
-				this._undoManager.lockedExternally = false
-			})
-		}
+		this._undoManager.silently(() => this.folder.load(preset.data))
 	}
 
 	private _loadFonts() {

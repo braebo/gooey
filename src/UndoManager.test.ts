@@ -93,4 +93,51 @@ describe('UndoManager', () => {
 		expect(um.stack).toHaveLength(2)
 		expect(um.pointer).toBe(1)
 	})
+
+	test('silently drops the commits of its writes, and the next change records again', async () => {
+		const gooey = addGooey('undo-silently')
+		const um = gooey._undoManager
+		const a = gooey.addNumber('a', 0)
+
+		um.silently(() => a.set(5))
+		expect(a.value).toBe(5)
+		expect(um.stack).toHaveLength(0)
+
+		await Promise.resolve()
+		a.set(6)
+		expect(um.stack).toHaveLength(1)
+	})
+
+	test('overlapping silently calls hold commits off until the last lets go', async () => {
+		const gooey = addGooey('undo-silently-overlap')
+		const um = gooey._undoManager
+		const a = gooey.addNumber('a', 0)
+
+		um.silently(() => {
+			um.silently(() => a.set(1))
+			// The inner call returning must not let this write through.
+			a.set(2)
+		})
+		expect(um.stack).toHaveLength(0)
+
+		await Promise.resolve()
+		a.set(3)
+		expect(um.stack).toHaveLength(1)
+	})
+
+	test('silently lets go even when its callback throws', async () => {
+		const gooey = addGooey('undo-silently-throws')
+		const um = gooey._undoManager
+		const a = gooey.addNumber('a', 0)
+
+		expect(() =>
+			um.silently(() => {
+				throw new Error('boom')
+			}),
+		).toThrow('boom')
+
+		await Promise.resolve()
+		a.set(1)
+		expect(um.stack).toHaveLength(1)
+	})
 })
