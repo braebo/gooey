@@ -4,7 +4,14 @@
 
 // Core
 
-export type { GooeyOptions, GooeyStorageOptions, GooeyPreset, GooeyElements } from './Gooey'
+export type {
+	GooeyOptions,
+	GooeyStorageOptions,
+	GooeyPreset,
+	GooeyElements,
+	GooeyPerformanceOptions,
+	GooeyShadowLayers,
+} from './Gooey'
 export { Gooey, GUI_DEFAULTS, GUI_STORAGE_DEFAULTS, GUI_WINDOWMANAGER_DEFAULTS } from './Gooey'
 
 export { Folder } from './Folder'

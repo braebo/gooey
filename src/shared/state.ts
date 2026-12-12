@@ -95,6 +95,11 @@ export interface StateOptions<T> extends Partial<Writable<T>> {
 	 * updated and all subscribers have been notified.
 	 */
 	onChange?: (v: T) => void
+	/**
+	 * Runs on every write (`set`, `update`, `value =`, and the stored value at creation),
+	 * so the store only ever holds what it returns: a clamp or a coercion.
+	 */
+	transform?: (v: T) => T
 }
 
 /**
@@ -179,7 +184,13 @@ export function state<T>(defaultValue: T, options?: StateOptions<T>): State<T> {
 		}
 	})
 
-	// if (options?.set) store.set = options.set
+	const transform = options?.transform
+	if (transform) {
+		const rawSet = store.set
+		store.set = (v: T) => rawSet(transform(v))
+		store.update = (fn: (v: T) => T) => store.set(fn(get(store)))
+		store.set(get(store))
+	}
 
 	return {
 		...store,

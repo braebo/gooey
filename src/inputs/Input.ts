@@ -718,9 +718,22 @@ export abstract class Input<
 	/**
 	 * Commits a change to the input's value to the undo manager.
 	 */
+	#isUndoable() {
+		let folder: Folder | undefined = this.folder
+		while (folder) {
+			if (folder.undoable === false) return false
+			folder = folder.parentFolder
+		}
+		return true
+	}
+
 	commit(commit: Partial<Commit>) {
 		commit.from ??= this.state.value
 		commit.target ??= this as unknown as Input<TValueType>
+		if (!this.#isUndoable()) {
+			this.__log.fn('commit').debug('skipped commit for non-undoable folder input')
+			return
+		}
 		if (this._undoLock) {
 			this.__log.fn('commit').debug('prevented commit while locked')
 			return

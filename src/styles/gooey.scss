@@ -94,6 +94,34 @@
 		@include scrollbarTrack;
 	}
 }
+
+$gooey-perf-shadow-off: 0 0 0 0 transparent;
+
+@mixin layered-shadow($name, $count, $layers: ()) {
+	@if length($layers) > 0 {
+		@for $i from 1 through $count {
+			--gooey-#{$name}_box-shadow-#{$i}: #{nth($layers, $i)};
+		}
+	}
+
+	$stack: ();
+	@for $i from 1 through $count {
+		$stack: append($stack, unquote('var(--gooey-#{$name}_box-shadow-#{$i})'), comma);
+	}
+	box-shadow: var(--gooey-#{$name}_box-shadow, #{$stack});
+
+	@at-root {
+		@for $level from 1 through 3 {
+			@if $level < $count {
+				.gooey-wrapper[data-shadows='#{$level}'] & {
+					@for $i from ($level + 1) through $count {
+						--gooey-#{$name}_box-shadow-#{$i}: #{$gooey-perf-shadow-off};
+					}
+				}
+			}
+		}
+	}
+}
 //⌟
 
 //· Stacking Context ···································································¬
@@ -327,9 +355,6 @@
 }
 
 .gooey-folder-alt {
-	box-shadow:
-		0px 0px 10px 0px hsl(10deg, 0%, var(--gooey-shadow-lightness)),
-		inset;
 	background: color-mix(in sRGB, var(--gooey-bg-b) 100%, transparent);
 
 	--gooey-input-container_color: var(--gooey-fg-b);
@@ -514,7 +539,7 @@
 	contain: layout style;
 	width: 100%;
 
-	box-shadow: var(--gooey-controller_box-shadow);
+	@include layered-shadow(controller, 2);
 	border-radius: var(--gooey-controller_border-radius);
 	outline: var(--gooey-controller_outline);
 
@@ -545,13 +570,30 @@
 	border-radius: var(--gooey-controller_border-radius);
 	outline: var(--gooey-controller_outline);
 	outline-offset: -1px;
-	// prettier-ignore
-	box-shadow:
-		1px 2px 6px var(--gooey-shadow-color),
-		1px -1px 1px hsla(250, 10%, calc(var(--gooey-shadow-lightness)), calc(var(--gooey-shadow-opacity))) inset,
-		1px -1px 1px hsla(250, 10%, calc(var(--gooey-shadow-lightness)), calc(var(--gooey-shadow-opacity))) inset,
-		-0.5px 0.5px 0.5px hsla(250, 10%, 50%, calc(var(--gooey-shadow-opacity))) inset
-	;
+	@include layered-shadow(
+		controller-button,
+		4,
+		(
+			1px 2px 6px var(--gooey-shadow-color),
+			1px -1px 1px
+				hsla(
+					250,
+					10%,
+					calc(var(--gooey-shadow-lightness)),
+					calc(var(--gooey-shadow-opacity))
+				)
+				inset,
+			1px -1px 1px
+				hsla(
+					250,
+					10%,
+					calc(var(--gooey-shadow-lightness)),
+					calc(var(--gooey-shadow-opacity))
+				)
+				inset,
+			-0.5px 0.5px 0.5px hsla(250, 10%, 50%, calc(var(--gooey-shadow-opacity))) inset
+		)
+	);
 
 	@include fontMono;
 
@@ -582,13 +624,37 @@
 			transform: scale(0.975);
 			color: var(--gooey-theme-a);
 
-			// prettier-ignore
-			box-shadow:
-				0px 0px 3px var(--gooey-shadow-color),
-				0px 0px 5px hsla(250, 10%, calc(var(--gooey-shadow-lightness) / 3), calc(var(--gooey-shadow-opacity) / 1)) inset,
-				0px 0px 10px hsla(250, 10%, calc(var(--gooey-shadow-lightness) / 2), calc(var(--gooey-shadow-opacity) / 2)) inset,
-				0px 0px 20px hsla(250, 10%, calc(var(--gooey-shadow-lightness) / 1), calc(var(--gooey-shadow-opacity) / 2)) inset
-			;
+			@include layered-shadow(
+				controller-button_active,
+				4,
+				(
+					0px 0px 3px var(--gooey-shadow-color),
+					0px 0px 5px
+						hsla(
+							250,
+							10%,
+							calc(var(--gooey-shadow-lightness) / 3),
+							calc(var(--gooey-shadow-opacity) / 1)
+						)
+						inset,
+					0px 0px 10px
+						hsla(
+							250,
+							10%,
+							calc(var(--gooey-shadow-lightness) / 2),
+							calc(var(--gooey-shadow-opacity) / 2)
+						)
+						inset,
+					0px 0px 20px
+						hsla(
+							250,
+							10%,
+							calc(var(--gooey-shadow-lightness) / 1),
+							calc(var(--gooey-shadow-opacity) / 2)
+						)
+						inset
+				)
+			);
 		}
 	}
 
@@ -675,13 +741,6 @@
 	-webkit-backdrop-filter: var(--gooey-backdrop-filter);
 	outline: 1px solid var(--gooey-bg-b);
 	border-radius: var(--gooey-radius);
-	box-shadow:
-		0px 0.3px 0.3px hsla(var(--gooey-shadow-lightness), 0.49),
-		-0.1px 2.1px 2.2px -0.6px hsla(var(--gooey-shadow-lightness), 0.47),
-		-0.2px 4.6px 4.9px -1.2px hsla(var(--gooey-shadow-lightness), 0.45),
-		-0.4px 9.2px 9.8px -1.7px hsla(var(--gooey-shadow-lightness), 0.42),
-		-0.7px 17.4px 18.5px -2.3px hsla(var(--gooey-shadow-lightness), 0.4),
-		-1.2px 30.6px 32.6px -2.9px hsla(var(--gooey-shadow-lightness), 0.38);
 
 	z-index: 100;
 	transition:
@@ -1657,7 +1716,12 @@ input.gooey-search-input {
 			accent-color: var(--gooey-input-number-range_color);
 			background: var(--gooey-input-number-range_background);
 			border-radius: var(--gooey-radius-xs);
-			box-shadow: var(--gooey-input-number-range_box-shadow);
+			@at-root .gooey-root[mode='dark'] & {
+				@include layered-shadow(input-number-range, 4);
+			}
+			@at-root .gooey-root[mode='light'] & {
+				@include layered-shadow(input-number-range, 3);
+			}
 			outline: var(--gooey-input-number-range_outline);
 
 			opacity: 0.7;
@@ -2235,9 +2299,15 @@ input.gooey-search-input {
 				transition-duration: 0.25s;
 				transition-timing-function: cubic-bezier(0.01, 1.06, 0.8, 1.01);
 
-				box-shadow:
-					-1px 1px 7px 0px hsla(250, 10%, var(--gooey-shadow-lightness), 0.33) inset,
-					-1px 1px 1px 0px hsla(250, 10%, var(--gooey-shadow-lightness), 0.5) inset;
+				@include layered-shadow(
+					switch-track,
+					2,
+					(
+						-1px 1px 7px 0px
+							hsla(250, 10%, var(--gooey-shadow-lightness), 0.33) inset,
+						-1px 1px 1px 0px hsla(250, 10%, var(--gooey-shadow-lightness), 0.5) inset
+					)
+				);
 
 				background: var(--gooey-input-number-range_background);
 				--background-dark: radial-gradient(
@@ -2296,9 +2366,11 @@ input.gooey-search-input {
 				}
 
 				@at-root .gooey-root[mode='light'] & {
-					box-shadow:
-						-1px 1px 7px 0px #0002 inset,
-						-1px 1px 1px 0px #0002 inset;
+					@include layered-shadow(
+						switch-track_light,
+						2,
+						(-1px 1px 7px 0px #0002 inset, -1px 1px 1px 0px #0002 inset)
+					);
 				}
 
 				//- Positioning
@@ -2308,15 +2380,22 @@ input.gooey-search-input {
 				&.active {
 					.gooey-controller-switch-thumb {
 						right: 10%;
-						box-shadow:
-							-2px 0px #00000069,
-							-2px 0px color-mix(in sRGB, var(--gooey-theme-a) 10%, transparent),
-							1px -1px 1px #0002 inset;
+						@include layered-shadow(
+							switch-thumb_active,
+							3,
+							(
+								-2px 0px #00000069,
+								-2px 0px color-mix(in sRGB, var(--gooey-theme-a) 10%, transparent),
+								1px -1px 1px #0002 inset
+							)
+						);
 
 						@at-root .gooey-root[mode='light'] & {
-							box-shadow:
-								-2px 0px #a6a7ad69,
-								1px -1px 1px #0002 inset;
+							@include layered-shadow(
+								switch-thumb_active-light,
+								2,
+								(-2px 0px #a6a7ad69, 1px -1px 1px #0002 inset)
+							);
 						}
 					}
 				}
@@ -2343,9 +2422,19 @@ input.gooey-search-input {
 					height: 100%;
 
 					background: var(--gooey-input-number-range_background);
-					--shadow-light: -1px 1px 7px 0px #0002 inset, -1px 1px 1px 0px #0002 inset;
-					--shadow-dark: -1px 1px 7px 0px #000c inset, -1px 1px 1px 0px #000c inset;
-					box-shadow: light-dark(var(--shadow-light), var(--shadow-dark));
+					@include layered-shadow(
+						switch-track_after,
+						2,
+						(-1px 1px 7px 0px #000c inset, -1px 1px 1px 0px #000c inset)
+					);
+
+					@at-root .gooey-root[mode='light'] & {
+						@include layered-shadow(
+							switch-track_after-light,
+							2,
+							(-1px 1px 7px 0px #0002 inset, -1px 1px 1px 0px #0002 inset)
+						);
+					}
 
 					opacity: 1;
 					transition: 0.33s;
@@ -2758,6 +2847,18 @@ input.gooey-search-input {
 			}
 		}
 	}
+}
+
+//· Performance toggles ·······················································¬
+
+.gooey-wrapper[data-blur='off'] :is(.gooey-root, .gooey-controller-select-dropdown) {
+	--gooey-backdrop-filter: none;
+}
+
+.gooey-wrapper[data-shadows='0'] :is(.gooey-root, .gooey-controller-select-dropdown),
+.gooey-wrapper[data-shadows='0'] :is(.gooey-root, .gooey-controller-select-dropdown) * {
+	box-shadow: none !important;
+	text-shadow: none !important;
 }
 
 //⌟

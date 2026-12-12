@@ -22,6 +22,13 @@ import { select } from '../../shared/select'
 import { c, g, o } from '../../shared/l'
 import { state } from '../../shared/state'
 
+export type ThemerShadowLayers = 0 | 1 | 2 | 3 | 4
+
+export interface ThemerPerformanceOptions {
+	shadows?: ThemerShadowLayers
+	blur?: boolean
+}
+
 /**
  * Options for the {@link Themer} class.
  */
@@ -55,7 +62,23 @@ export interface ThemerOptions {
 	 * @default {}
 	 */
 	vars?: ExtendedVars
+	/**
+	 * Initial shadow-layer and backdrop-blur display preferences.
+	 * @default { shadows: 4, blur: true }
+	 */
+	performance?: ThemerPerformanceOptions
+	/**
+	 * Whether to persist {@link performance} under {@link localStorageKey}.
+	 * @default true
+	 */
+	persistPerformance?: boolean
 }
+
+const PERF_SHADOW_DEFAULT = 4 as const satisfies ThemerShadowLayers
+const PERF_BLUR_DEFAULT = true
+
+const clampShadowLayers = (v: number): ThemerShadowLayers =>
+	Math.min(4, Math.max(0, Math.round(v))) as ThemerShadowLayers
 
 /**
  * Default {@link ThemerOptions} object.
@@ -143,6 +166,11 @@ export class Themer {
 	 */
 	mode: State<'light' | 'dark' | 'system'>
 
+	/** Panel-wide shadow layer cap (0–4). */
+	shadows: State<ThemerShadowLayers>
+	/** Frosted-glass backdrop blur on root content and select menus. */
+	blur: State<boolean>
+
 	private _initialized = false
 	private _prefersDark: MediaQueryList
 	private _unsubs: Array<() => void> = []
@@ -200,6 +228,30 @@ export class Themer {
 			key: key && key + '::mode',
 		})
 
+		const perf = opts.performance ?? { shadows: PERF_SHADOW_DEFAULT, blur: PERF_BLUR_DEFAULT }
+		const persistPerf = opts.persistPerformance !== false
+		const perfKey = key && persistPerf ? key : undefined
+		const shadowsState = state(clampShadowLayers(perf.shadows ?? PERF_SHADOW_DEFAULT), {
+			key: perfKey && perfKey + '::performance::shadows',
+		})
+		const shadowsSet = shadowsState.set.bind(shadowsState)
+		shadowsState.set = (v: ThemerShadowLayers | number) => {
+			shadowsSet(clampShadowLayers(v))
+		}
+		this.shadows = shadowsState
+
+		const blurState = state(perf.blur ?? PERF_BLUR_DEFAULT, {
+			key: perfKey && perfKey + '::performance::blur',
+		})
+		const blurSet = blurState.set.bind(blurState)
+		blurState.set = (v: boolean) => {
+			blurSet(!!v)
+		}
+		this.blur = blurState
+
+		this.shadows.set(this.shadows.value)
+		this.blur.set(this.blur.value)
+
 		// A stored mode that isn't one (a `null`) threw on first paint, before the panel's own mode
 		// buttons existed to fix it.  Forget it, and the code's mode applies.
 		if (!['light', 'dark', 'system'].includes(this.mode.value)) {
@@ -232,6 +284,13 @@ export class Themer {
 			if (typeof v === 'undefined') throw new Error('Mode is undefined.')
 
 			if (this._initialized) this.applyTheme()
+		})
+
+		this.#addSub(this.shadows, () => {
+			if (this._initialized) this.#applyPerformanceAttrs()
+		})
+		this.#addSub(this.blur, () => {
+			if (this._initialized) this.#applyPerformanceAttrs()
 		})
 
 		this._targets.add(this.node)
@@ -396,8 +455,18 @@ export class Themer {
 			target.setAttribute('theme', theme.title)
 			target.setAttribute('mode', this.activeMode)
 		}
+		this.#applyPerformanceAttrs(targets)
 
 		return this
+	}
+
+	#applyPerformanceAttrs(targets: HTMLElement[] = [...this._targets]) {
+		const layers = this.shadows.value
+		const blur = this.blur.value ? 'on' : 'off'
+		for (const target of targets) {
+			target.setAttribute('data-shadows', String(layers))
+			target.setAttribute('data-blur', blur)
+		}
 	}
 
 	/**
