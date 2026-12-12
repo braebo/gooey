@@ -108,17 +108,19 @@ export function macroAt(mapping: Readonly<MacroMapping>, t: number): Record<stri
 /**
  * The mapped keys whose live value is no longer what the macro at `t` would set, which is how a
  * slider knows its thumb has stopped describing the look.  A key missing from `current` isn't
- * counted.  `epsilon` should cover the rounding an input does to its own step.
+ * counted.  `epsilon` should cover the rounding an input does to its own step, and can be given
+ * per key.
  */
 export function macroDrift(
 	mapping: Readonly<MacroMapping>,
 	t: number,
 	current: Readonly<Record<string, MacroValue>>,
-	epsilon = 1e-6,
+	epsilon: number | ((key: string) => number) = 1e-6,
 ): string[] {
 	const want = macroAt(mapping, t)
+	const eps = typeof epsilon === 'function' ? epsilon : () => epsilon
 	return Object.keys(want).filter(
-		key => key in current && !macroValuesEqual(want[key], current[key], epsilon),
+		key => key in current && !macroValuesEqual(want[key], current[key], eps(key)),
 	)
 }
 

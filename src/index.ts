@@ -87,3 +87,17 @@ export {
 	WINDOWMANAGER_DEFAULTS,
 	WINDOWMANGER_STORAGE_DEFAULTS,
 } from './shared/WindowManager'
+
+export { FolderMacro, type FolderMacroConfig } from './toolbar/FolderMacro'
+export {
+	captureMacro,
+	macroAt,
+	macroBlends,
+	macroDrift,
+	macroIsSet,
+	macroValueAt,
+	macroValuesEqual,
+	type MacroMapping,
+	type MacroState,
+	type MacroValue,
+} from './inputs/macro'

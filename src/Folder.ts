@@ -14,6 +14,7 @@ import type { LabeledOption, Option } from './controllers/Select'
 import type { Color } from './shared/color/color'
 import type { ColorString } from './shared/color/types/strings'
 import type { ToolbarButtonConfig } from './svg/ToolbarButton'
+import type { MacroState } from './inputs/macro'
 import type { GooeyOptions, GooeyPreset } from './Gooey'
 import type { Tooltip } from './shared/Tooltip'
 
@@ -50,6 +51,7 @@ import { state, type State } from './shared/state'
 import { isLabeledOption } from './controllers/Select'
 import { EventManager } from './shared/EventManager'
 import { ToolbarButton } from './svg/ToolbarButton'
+import { FolderMacro, type FolderMacroConfig } from './toolbar/FolderMacro'
 import { Search } from './toolbar/Search'
 import { titleText } from './shared/titleText'
 import { create } from './shared/create'
@@ -525,6 +527,8 @@ export interface FolderPreset {
 	hidden: boolean
 	children: FolderPreset[]
 	inputs: InputPreset<any>[]
+	/** The folder's {@link FolderMacro}, when it has one with both looks captured. */
+	macro?: MacroState
 }
 
 export interface FolderElements {
@@ -655,6 +659,11 @@ export class Folder {
 	 * All inputs added to this folder.
 	 */
 	inputs = new Map<string, ValidInput>()
+
+	/**
+	 * The folder's macro slider, if {@link addMacro} gave it one.
+	 */
+	macro?: FolderMacro
 
 	/**
 	 * The root folder.  All folders share a reference to the same root folder.
@@ -1349,6 +1358,8 @@ export class Folder {
 				.map(input => input.save()),
 		}
 
+		if (this.macro?.isSet) preset.macro = this.macro.save()
+
 		return preset
 	}
 
@@ -1411,6 +1422,10 @@ export class Folder {
 
 			child.load(folderPreset)
 		}
+
+		// Last, and it writes no input: the preset's own values stay what the inputs hold.  A preset
+		// saved without a macro leaves a captured one alone.
+		if (preset.macro && this.macro) this.macro.load(preset.macro)
 
 		return this
 	}
@@ -2603,6 +2618,8 @@ export class Folder {
 		// the disposed folder, its DOM, and everything it holds reachable for the page's life.
 		this.evm.clear()
 
+		this.macro?.dispose()
+
 		for (const input of this.inputs.values()) {
 			input.dispose()
 		}
@@ -2625,6 +2642,21 @@ export class Folder {
 	 */
 	addToolbarButton(config: ToolbarButtonConfig): ToolbarButton {
 		return new ToolbarButton(this, config)
+	}
+
+	/**
+	 * Gives the folder a macro: one slider in its header that sweeps its inputs, and its child
+	 * folders', between two captured looks.  A folder has one; adding another replaces it.
+	 * @example
+	 * ```ts
+	 * const glow = gui.addFolder('glow')
+	 * glow.addMacro() // empty until both ends are captured at the panel
+	 * ```
+	 */
+	addMacro(config?: FolderMacroConfig): FolderMacro {
+		this.macro?.dispose()
+		this.macro = new FolderMacro(this, config)
+		return this.macro
 	}
 }
 
