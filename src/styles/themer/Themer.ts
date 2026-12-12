@@ -231,26 +231,15 @@ export class Themer {
 		const perf = opts.performance ?? { shadows: PERF_SHADOW_DEFAULT, blur: PERF_BLUR_DEFAULT }
 		const persistPerf = opts.persistPerformance !== false
 		const perfKey = key && persistPerf ? key : undefined
-		const shadowsState = state(clampShadowLayers(perf.shadows ?? PERF_SHADOW_DEFAULT), {
+		this.shadows = state(clampShadowLayers(perf.shadows ?? PERF_SHADOW_DEFAULT), {
 			key: perfKey && perfKey + '::performance::shadows',
+			transform: clampShadowLayers,
 		})
-		const shadowsSet = shadowsState.set.bind(shadowsState)
-		shadowsState.set = (v: ThemerShadowLayers | number) => {
-			shadowsSet(clampShadowLayers(v))
-		}
-		this.shadows = shadowsState
 
-		const blurState = state(perf.blur ?? PERF_BLUR_DEFAULT, {
+		this.blur = state(perf.blur ?? PERF_BLUR_DEFAULT, {
 			key: perfKey && perfKey + '::performance::blur',
+			transform: v => !!v,
 		})
-		const blurSet = blurState.set.bind(blurState)
-		blurState.set = (v: boolean) => {
-			blurSet(!!v)
-		}
-		this.blur = blurState
-
-		this.shadows.set(this.shadows.value)
-		this.blur.set(this.blur.value)
 
 		// A stored mode that isn't one (a `null`) threw on first paint, before the panel's own mode
 		// buttons existed to fix it.  Forget it, and the code's mode applies.

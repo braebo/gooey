@@ -1,6 +1,15 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, beforeEach } from 'vitest'
 import type { GooeyShadowLayers } from '../Gooey'
 import { GooeyTest } from '../tests/Gooey/GooeyTest'
+import { Themer } from './themer/Themer'
+
+const THEMER_PERF_KEY = 'perf::themer-shadows'
+
+beforeEach(() => {
+	for (const k of Object.keys(localStorage)) {
+		if (k.startsWith(THEMER_PERF_KEY)) localStorage.removeItem(k)
+	}
+})
 
 const G = new GooeyTest()
 
@@ -139,5 +148,27 @@ describe('performance toggles', () => {
 		gooey.performance = { shadows: -3 as GooeyShadowLayers }
 		expect(gooey.performance.shadows).toBe(0)
 		gooey.dispose()
+	})
+
+	test('themer shadows clamp on every state write path', () => {
+		const themer = new Themer(document.createElement('div'))
+		// @ts-expect-error common direct assignment path
+		themer.shadows.value = 9
+		expect(themer.shadows.value).toBe(4)
+		themer.shadows.update(() => -3 as GooeyShadowLayers)
+		expect(themer.shadows.value).toBe(0)
+		themer.shadows.set(2.6 as GooeyShadowLayers)
+		expect(themer.shadows.value).toBe(3)
+		// @ts-expect-error common direct assignment path
+		themer.blur.value = 0
+		expect(themer.blur.value).toBe(false)
+		themer.dispose()
+	})
+
+	test('persisted out-of-range shadows load clamped on a new Themer', () => {
+		localStorage.setItem(THEMER_PERF_KEY + '::performance::shadows', '9')
+		const themer = new Themer(document.createElement('div'), { localStorageKey: THEMER_PERF_KEY })
+		expect(themer.shadows.value).toBe(4)
+		themer.dispose()
 	})
 })
