@@ -44,6 +44,12 @@ export interface StateOptions<T> extends Partial<Writable<T>> {
 	 * @internal
 	 */
 	browserOverride?: boolean
+
+	/**
+	 * Runs on every inbound value (`set` and reads from localStorage). Does not persist
+	 * transformed reads back to storage.
+	 */
+	transform?: (v: T) => T
 }
 
 // Reading `globalThis.localStorage` itself throws in a sandboxed iframe (no allow-same-origin).
@@ -110,11 +116,16 @@ export const localStorageStore = <T>(
 		}
 	}
 
+	const transform = options?.transform
+
+	const applyTransform = (value: T) => (transform ? transform(value) : value)
+
 	const set = (value: T) => {
-		currentValue = value
 		if (typeof value === 'string' && value.startsWith('"') && value.endsWith('"')) {
 			value = deserialize(value)
 		}
+		value = applyTransform(value)
+		currentValue = value
 		setStore(value)
 		setItem(value)
 		options?.onChange?.(value)
@@ -170,9 +181,9 @@ export const localStorageStore = <T>(
 			setStore(initial)
 		} else {
 			try {
-				const parsed = deserialize(localValue)
-				setStore(parsed as T)
-				currentValue = parsed as T
+				const parsed = applyTransform(deserialize(localValue) as T)
+				setStore(parsed)
+				currentValue = parsed
 			} catch (e) {
 				if (verbose) {
 					console.error(`Failed to parse localStorageStore value:`, { key, localValue })

@@ -801,8 +801,16 @@ export class Gooey {
 		return { shadows: this.themer.shadows.value, blur: this.themer.blur.value }
 	}
 	set performance(v: GooeyPerformanceOptions) {
-		if (v.shadows !== undefined) this.themer.shadows.set(v.shadows)
-		if (v.blur !== undefined) this.themer.blur.set(v.blur)
+		let touched = false
+		if (v.shadows !== undefined) {
+			this.themer.shadows.set(v.shadows)
+			touched = true
+		}
+		if (v.blur !== undefined) {
+			this.themer.blur.set(v.blur)
+			touched = true
+		}
+		if (touched && this.themer.initialized) this.themer.applyPerformanceAttrs()
 	}
 
 	private _readRootVar(name: 'min-width' | 'max-width' | 'max-height'): string {
@@ -1032,7 +1040,10 @@ export class Gooey {
 			})
 			uiFolder.evm.add(
 				finalThemer.shadows.subscribe(layers => {
-					if (shadowsInput.value !== layers) shadowsInput.set(layers)
+					if (shadowsInput.state.value !== layers) {
+						shadowsInput.state.set(layers)
+						shadowsInput.refresh()
+					}
 				}),
 			)
 
@@ -1042,7 +1053,10 @@ export class Gooey {
 			blurInput.on('change', v => finalThemer.blur.set(v))
 			uiFolder.evm.add(
 				finalThemer.blur.subscribe(on => {
-					if (blurInput.value !== on) blurInput.set(on)
+					if (blurInput.state.value !== on) {
+						blurInput.state.set(on)
+						blurInput.refresh(on)
+					}
 				}),
 			)
 		}

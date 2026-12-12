@@ -84,9 +84,9 @@ describe('performance toggles', () => {
 		expect(getComputedStyle(settings).boxShadow).toBe('none')
 
 		const select = gooey.addSelect('pick', { value: 'a', options: ['a', 'b'] })
-		const dropdown = select.elements.controllers.select.dropdown
-		getComputedStyle(dropdown).display
-		expect(getComputedStyle(dropdown).boxShadow).toBe('none')
+		select.selectController.open()
+		expect(getComputedStyle(select.elements.controllers.select.dropdown).boxShadow).toBe('none')
+		select.selectController.close()
 		gooey.dispose()
 	})
 
@@ -125,6 +125,11 @@ describe('performance toggles', () => {
 		const um = gooey._undoManager
 		const steps = um.stack.length
 
+		gooey.addNumber('probe', 0)
+		gooey.allInputs.get('probe')!.set(1)
+		expect(um.stack.length).toBeGreaterThan(steps)
+
+		const umSteps = um.stack.length
 		gooey.elements.settingsFolder.open()
 		const blurInput = [...gooey.elements.settingsFolder.allInputs.values()].find(
 			i => i.opts.presetId === 'gooey_settings__ui_folder__blur',
@@ -132,7 +137,7 @@ describe('performance toggles', () => {
 		expect(blurInput).toBeDefined()
 		blurInput!.set(false)
 		expect(gooey.performance.blur).toBe(false)
-		expect(um.stack.length).toBe(steps)
+		expect(um.stack.length).toBe(umSteps)
 
 		um.undo()
 		expect(gooey.performance.blur).toBe(false)
@@ -163,6 +168,20 @@ describe('performance toggles', () => {
 		themer.blur.value = 0
 		expect(themer.blur.value).toBe(false)
 		themer.dispose()
+	})
+
+	test('themer with localStorageKey does not persist performance until touched', () => {
+		const key = THEMER_PERF_KEY + '-pristine'
+		const themer = new Themer(document.createElement('div'), { localStorageKey: key })
+		expect(localStorage.getItem(key + '::performance::shadows')).toBeNull()
+		expect(localStorage.getItem(key + '::performance::blur')).toBeNull()
+		themer.shadows.subscribe(() => {})
+		expect(localStorage.getItem(key + '::performance::shadows')).toBeNull()
+		expect(localStorage.getItem(key + '::performance::blur')).toBeNull()
+		themer.dispose()
+		for (const k of Object.keys(localStorage)) {
+			if (k.startsWith(key)) localStorage.removeItem(k)
+		}
 	})
 
 	test('persisted out-of-range shadows load clamped on a new Themer', () => {

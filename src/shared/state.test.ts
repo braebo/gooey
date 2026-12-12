@@ -24,4 +24,40 @@ describe('state transform', () => {
 		s.value = 2.6
 		expect(s.value).toBe(3)
 	})
+
+	test('fresh keyed state with transform does not write localStorage before subscribe', () => {
+		const s = state(0, { key, transform: clamp })
+		expect(localStorage.getItem(key)).toBeNull()
+		const unsub = s.subscribe(() => {})
+		unsub()
+		expect(localStorage.getItem(key)).toBeNull()
+	})
+
+	test('stored out-of-range value reads clamped without rewriting storage', () => {
+		localStorage.setItem(key, '9')
+		const s = state(0, { key, transform: clamp })
+		expect(s.value).toBe(4)
+		expect(localStorage.getItem(key)).toBe('9')
+
+		const seen: number[] = []
+		const unsub = s.subscribe(v => seen.push(v))
+		expect(seen).toEqual([4])
+		expect(localStorage.getItem(key)).toBe('9')
+		unsub()
+	})
+
+	test('storage event applies transform without persisting', () => {
+		const s = state(0, { key, transform: clamp })
+		const seen: number[] = []
+		const unsub = s.subscribe(v => seen.push(v))
+		seen.length = 0
+
+		window.dispatchEvent(
+			new StorageEvent('storage', { key, newValue: '9', storageArea: localStorage }),
+		)
+
+		expect(s.value).toBe(4)
+		expect(localStorage.getItem(key)).toBeNull()
+		unsub()
+	})
 })

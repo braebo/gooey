@@ -172,6 +172,10 @@ export class Themer {
 	blur: State<boolean>
 
 	private _initialized = false
+
+	get initialized() {
+		return this._initialized
+	}
 	private _prefersDark: MediaQueryList
 	private _unsubs: Array<() => void> = []
 	private _targets = new Set<HTMLElement>()
@@ -447,6 +451,10 @@ export class Themer {
 		this.#applyPerformanceAttrs(targets)
 
 		return this
+	}
+
+	applyPerformanceAttrs(targets?: HTMLElement[]) {
+		this.#applyPerformanceAttrs(targets)
 	}
 
 	#applyPerformanceAttrs(targets: HTMLElement[] = [...this._targets]) {
