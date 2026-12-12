@@ -172,10 +172,6 @@ export class Themer {
 	blur: State<boolean>
 
 	private _initialized = false
-
-	get initialized() {
-		return this._initialized
-	}
 	private _prefersDark: MediaQueryList
 	private _unsubs: Array<() => void> = []
 	private _targets = new Set<HTMLElement>()
@@ -235,7 +231,7 @@ export class Themer {
 		const perf = opts.performance ?? { shadows: PERF_SHADOW_DEFAULT, blur: PERF_BLUR_DEFAULT }
 		const persistPerf = opts.persistPerformance !== false
 		const perfKey = key && persistPerf ? key : undefined
-		this.shadows = state(clampShadowLayers(perf.shadows ?? PERF_SHADOW_DEFAULT), {
+		this.shadows = state(perf.shadows ?? PERF_SHADOW_DEFAULT, {
 			key: perfKey && perfKey + '::performance::shadows',
 			transform: clampShadowLayers,
 		})

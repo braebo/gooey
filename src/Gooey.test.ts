@@ -41,7 +41,11 @@ describe('position', () => {
 	test('center', async () => {
 		const gooey = G.addGooey()
 
-		await new Promise(resolve => setTimeout(resolve, 100))
+		// Read after the reveal: before it, the hidden panel's provisional placement measures the
+		// settings folder mid-way through its closing animation.
+		for (let t = 0; gooey.wrapper.style.visibility !== 'visible' && t < 2000; t += 20) {
+			await new Promise(resolve => setTimeout(resolve, 20))
+		}
 
 		const pos = gooey.window?.position as any
 		gooey.title = JSON.stringify(pos).replaceAll(/"|{|}|/g, '')

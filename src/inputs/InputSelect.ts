@@ -440,15 +440,8 @@ export class InputSelect<TValueType extends ValidInputValue = any> extends Input
 		const from = this.selected.value
 		this.value = v
 		const to = this.selected.value
-		if (this._undoable && to.label !== from.label)
-			this.commit({ from: from.value, to: to.value })
+		if (to.label !== from.label) this.commit({ from: from.value, to: to.value })
 	}
-
-	/**
-	 * Whether a pick or a {@link set} records an undo step.  The preset menu records its own.
-	 * @internal
-	 */
-	_undoable = true
 
 	/**
 	 * The option the open menu was opened over, or `null` while it's closed.
@@ -463,7 +456,7 @@ export class InputSelect<TValueType extends ValidInputValue = any> extends Input
 		const from = this.#gestureFrom
 		this.#gestureFrom = null
 		const to = this.selected.value
-		if (!from || !this._undoable || to.label === from.label) return
+		if (!from || to.label === from.label) return
 		this.commit({ from: from.value, to: to.value })
 	}
 

@@ -976,9 +976,6 @@ export class Gooey {
 				// }, { labelKey: 'title' })
 			})
 
-			// The panel's own setting, like the mode buttons beside it: undo is for the person's values.
-			themeInput._undoable = false
-
 			// By title: the themer's current copy of the theme, which a consumer may have replaced in
 			// `themes` (a live-synced palette).  Nothing when that title is already the active one:
 			// the picker showing a switch made elsewhere fires this too, and re-setting the stored
@@ -1051,7 +1048,6 @@ export class Gooey {
 				finalThemer.blur.subscribe(on => {
 					if (blurInput.state.value !== on) {
 						blurInput.state.set(on)
-						blurInput.refresh(on)
 					}
 				}),
 			)

@@ -127,6 +127,26 @@ describe('performance toggles', () => {
 		gooey.dispose()
 	})
 
+	test('picking a theme in settings records no undo step', () => {
+		const gooey = G.addGooey({ storage: false })
+		const um = gooey._undoManager
+
+		gooey.addNumber('probe', 0)
+		gooey.allInputs.get('probe')!.set(1)
+		const steps = um.stack.length
+		expect(steps).toBeGreaterThan(0)
+
+		const themeInput = [...gooey.elements.settingsFolder.allInputs.values()].find(
+			i => i.title === 'theme',
+		) as import('../inputs/InputSelect').InputSelect<any> | undefined
+		expect(themeInput).toBeDefined()
+		const other = themeInput!.options.find(o => o.label !== themeInput!.selected.value.label)!
+		themeInput!.set(other.value)
+		expect(themeInput!.selected.value.label).toBe(other.label)
+		expect(um.stack.length).toBe(steps)
+		gooey.dispose()
+	})
+
 	test('toggling blur in settings then undo leaves blur off', () => {
 		const gooey = G.addGooey({ storage: false, settingsFolder: { closed: false } })
 		const um = gooey._undoManager
