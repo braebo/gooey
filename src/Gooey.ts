@@ -1035,7 +1035,6 @@ export class Gooey {
 				finalThemer.shadows.subscribe(layers => {
 					if (shadowsInput.state.value !== layers) {
 						shadowsInput.state.set(layers)
-						shadowsInput.refresh()
 					}
 				}),
 			)
