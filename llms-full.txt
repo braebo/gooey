@@ -1678,6 +1678,12 @@ All inputs added to this folder.
 
 > **isRoot**: `boolean` = `true`
 
+##### macro?
+
+> `optional` **macro?**: [`FolderMacro`](#foldermacro-1)
+
+The folder's macro slider, if [addMacro](#addmacro) gave it one.
+
 ##### on
 
 > **on**: \<`K`\>(`event`, `callback`) => `string`
@@ -2368,6 +2374,30 @@ const heat = gui.addGradient('heat', ['#3b82f6', '#eab308', '#ef4444'])
 heat.on('change', stops => (el.style.background = gradientToString(stops)))
 ```
 
+##### addMacro()
+
+> **addMacro**(`config?`): [`FolderMacro`](#foldermacro-1)
+
+Gives the folder a macro: one slider in its header that sweeps its inputs, and its child
+folders', between two captured looks.  A folder has one; adding another replaces it.
+
+###### Parameters
+
+###### config?
+
+[`FolderMacroConfig`](#foldermacroconfig)
+
+###### Returns
+
+[`FolderMacro`](#foldermacro-1)
+
+###### Example
+
+```ts
+const glow = gui.addFolder('glow')
+glow.addMacro() // empty until both ends are captured at the panel
+```
+
 ##### addMany()
 
 > **addMany**\<`T`, `TOptions`, `TInputs`\>(`target`, `options?`): `object`
@@ -2605,7 +2635,7 @@ object's key when the input value changes.
 
 ###### TOptions
 
-`TOptions` *extends* [`SelectInputOptions`](#selectinputoptions)\<`any`\> \| [`TextInputOptions`](#textinputoptions) \| [`NumberInputOptions`](#numberinputoptions) \| [`ColorInputOptions`](#colorinputoptions) \| [`SwitchInputOptions`](#switchinputoptions) \| [`SelectInputOptions`](#selectinputoptions)\<`unknown`\>
+`TOptions` *extends* [`TextInputOptions`](#textinputoptions) \| [`NumberInputOptions`](#numberinputoptions) \| [`ColorInputOptions`](#colorinputoptions) \| [`SelectInputOptions`](#selectinputoptions)\<`any`\> \| [`SwitchInputOptions`](#switchinputoptions) \| [`SelectInputOptions`](#selectinputoptions)\<`unknown`\>
 
 ###### TInput
 
@@ -3316,6 +3346,241 @@ false
 
 ***
 
+### FolderMacro
+
+One slider in a folder's header that sweeps the folder's inputs (its child folders' too)
+between two captured looks.  Each end of the track is a cap: a press on an empty cap captures
+the inputs as they stand; a press on a set cap jumps the thumb there; a held press or an
+alt-click captures again.
+
+It sits in the header so a closed folder still shows it.  It isn't an Input: it has no
+row, and its state is saved on the folder's preset, so loading a preset restores where the
+thumb was and what it maps without writing any input.  The inputs stay the truth: move one by
+hand and it keeps that value until the macro moves again, and the thumb goes hollow to say it
+no longer describes the look.
+
+Moving the macro sets many inputs at once and records no undo step.
+
+#### Constructors
+
+##### Constructor
+
+> **new FolderMacro**(`folder`, `config?`): [`FolderMacro`](#foldermacro-1)
+
+###### Parameters
+
+###### folder
+
+[`Folder`](#folder)
+
+###### config?
+
+[`FolderMacroConfig`](#foldermacroconfig) = `{}`
+
+###### Returns
+
+[`FolderMacro`](#foldermacro-1)
+
+#### Properties
+
+##### element
+
+> `readonly` **element**: `HTMLElement`
+
+##### elements
+
+> `readonly` **elements**: `object`
+
+###### a
+
+> **a**: `HTMLElement`
+
+###### b
+
+> **b**: `HTMLElement`
+
+###### thumb
+
+> **thumb**: `HTMLElement`
+
+###### track
+
+> **track**: `HTMLElement`
+
+##### folder
+
+> `readonly` **folder**: [`Folder`](#folder)
+
+##### style
+
+> `static` **style**: `string`
+
+#### Accessors
+
+##### captured
+
+###### Get Signature
+
+> **get** **captured**(): `object`
+
+Which ends hold a captured look.
+
+###### Returns
+
+`object`
+
+###### a
+
+> **a**: `boolean`
+
+###### b
+
+> **b**: `boolean`
+
+##### drift
+
+###### Get Signature
+
+> **get** **drift**(): `string`[]
+
+The mapped inputs a hand has moved since the macro last set them.
+
+###### Returns
+
+`string`[]
+
+##### isSet
+
+###### Get Signature
+
+> **get** **isSet**(): `boolean`
+
+Whether both looks are captured and differ, so there is something to sweep.
+
+###### Returns
+
+`boolean`
+
+##### mapping
+
+###### Get Signature
+
+> **get** **mapping**(): `Readonly`\<[`MacroMapping`](#macromapping)\>
+
+###### Returns
+
+`Readonly`\<[`MacroMapping`](#macromapping)\>
+
+##### t
+
+###### Get Signature
+
+> **get** **t**(): `number`
+
+Where the thumb sits, `0..1`.
+
+###### Returns
+
+`number`
+
+#### Methods
+
+##### capture()
+
+> **capture**(`end`): `this`
+
+Captures the inputs as they stand as one end's look.
+
+###### Parameters
+
+###### end
+
+`End`
+
+###### Returns
+
+`this`
+
+##### clear()
+
+> **clear**(): `this`
+
+Forgets both looks.
+
+###### Returns
+
+`this`
+
+##### dispose()
+
+> **dispose**(): `void`
+
+###### Returns
+
+`void`
+
+##### load()
+
+> **load**(`state`): `this`
+
+Restores a saved macro.  Writes no input.
+
+###### Parameters
+
+###### state
+
+[`MacroState`](#macrostate)
+
+###### Returns
+
+`this`
+
+##### look()
+
+> **look**(): `Look`
+
+The folder's inputs as they stand, keyed by input id: the values a macro can carry.
+
+###### Returns
+
+`Look`
+
+##### refresh()
+
+> **refresh**(): `this`
+
+Redraws the caps, the track and the thumb from the current state.
+
+###### Returns
+
+`this`
+
+##### save()
+
+> **save**(): [`MacroState`](#macrostate)
+
+###### Returns
+
+[`MacroState`](#macrostate)
+
+##### set()
+
+> **set**(`t`): `this`
+
+Moves the thumb to `t` and sets every mapped input to its value there.
+
+###### Parameters
+
+###### t
+
+`number`
+
+###### Returns
+
+`this`
+
+***
+
 ### Gooey
 
 A customizable GUI toolkit for quickly creating interactive controls panels.
@@ -3546,7 +3811,7 @@ A transparent (display:contents) wrapper for the Gooey.  Used for the global sty
 
 > **get** **element**(): `HTMLElement`
 
-The root [folder](#folder-1) [element](#element).
+The root [folder](#folder-2) [element](#element).
 
 ###### Returns
 
@@ -4551,7 +4816,7 @@ object's key when the input value changes.
 
 ###### TOptions
 
-`TOptions` *extends* [`SelectInputOptions`](#selectinputoptions)\<`any`\> \| [`TextInputOptions`](#textinputoptions) \| [`NumberInputOptions`](#numberinputoptions) \| [`ColorInputOptions`](#colorinputoptions) \| [`SwitchInputOptions`](#switchinputoptions) \| [`SelectInputOptions`](#selectinputoptions)\<`unknown`\>
+`TOptions` *extends* [`TextInputOptions`](#textinputoptions) \| [`NumberInputOptions`](#numberinputoptions) \| [`ColorInputOptions`](#colorinputoptions) \| [`SelectInputOptions`](#selectinputoptions)\<`any`\> \| [`SwitchInputOptions`](#switchinputoptions) \| [`SelectInputOptions`](#selectinputoptions)\<`unknown`\>
 
 ###### TInput
 
@@ -6576,6 +6841,50 @@ Optional light-mode overrides.
 
 ***
 
+### FolderMacroConfig
+
+#### Properties
+
+##### holdMs?
+
+> `optional` **holdMs?**: `number`
+
+How long a press on a set end is held before it captures again, in ms.
+
+###### Default
+
+```ts
+500
+```
+
+##### onChange?
+
+> `optional` **onChange?**: (`state`, `macro`) => `void`
+
+Runs when the thumb moves or a look is captured.
+
+###### Parameters
+
+###### state
+
+[`MacroState`](#macrostate)
+
+###### macro
+
+[`FolderMacro`](#foldermacro-1)
+
+###### Returns
+
+`void`
+
+##### state?
+
+> `optional` **state?**: [`MacroState`](#macrostate)
+
+A saved macro to start from.
+
+***
+
 ### GooeyElements
 
 #### Properties
@@ -6730,7 +7039,7 @@ undefined
 > `optional` **maxWidth?**: `string` \| `number`
 
 The widest the gooey may be, as a resize ceiling and a css `max-width` on
-[Gooey.element](#element-1).  A number is pixels, a string is passed through as a css length, and
+[Gooey.element](#element-2).  A number is pixels, a string is passed through as a css length, and
 `'none'` leaves it unbounded -- which is what a gooey used as a window rather than a control
 panel usually wants, since the default `35rem` silently stops a drag at 560px.
 
@@ -6751,7 +7060,7 @@ undefined
 > `optional` **minWidth?**: `string` \| `number`
 
 The narrowest the gooey may be, as a resize floor and a css `min-width` on
-[Gooey.element](#element-1).  A number is pixels, a string is passed through as a css length
+[Gooey.element](#element-2).  A number is pixels, a string is passed through as a css length
 (`'12rem'`, `'30%'`), and `'none'` leaves it unbounded.
 
 ###### Remarks
@@ -6956,7 +7265,7 @@ The initial width of the gooey in pixels.
 ###### Remarks
 
 This can also be set by overriding the `--gooey-root_width` CSS custom property on
-the [Gooey.element](#element-1) element `.gooey-root`, which is responsible for the root width.
+the [Gooey.element](#element-2) element `.gooey-root`, which is responsible for the root width.
 
 A [minWidth](#minwidth-1) / [maxWidth](#maxwidth-1) given
 explicitly wins over this.  Without one, a `width` below the default minimum lowers that
@@ -7251,7 +7560,7 @@ Individual inputs for each (rendered) array item.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-6) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-7) is called.
 
 ###### Type Parameters
 
@@ -7364,7 +7673,7 @@ options merged with the options passed by the consumer.
 
 > `readonly` **state**: `ArrayState`\<`T`\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -7413,8 +7722,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-2) is called.  Keep in mind that calling [enable](#enable) or [disable](#disable)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-2).
+[refresh](#refresh-3) is called.  Keep in mind that calling [enable](#enable) or [disable](#disable)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-3).
 
 ###### Returns
 
@@ -7492,7 +7801,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -7892,7 +8201,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-7) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-8) is called.
 
 ###### Type Parameters
 
@@ -8017,7 +8326,7 @@ The dropdown of named easings, absent when `easings` is `false`.
 
 > `readonly` **state**: `ArrayState`\<`number`\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -8066,8 +8375,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-3) is called.  Keep in mind that calling [enable](#enable-1) or [disable](#disable-1)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-3).
+[refresh](#refresh-4) is called.  Keep in mind that calling [enable](#enable-1) or [disable](#disable-1)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-4).
 
 ###### Returns
 
@@ -8145,7 +8454,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -8535,7 +8844,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-8) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-9) is called.
 
 ###### Type Parameters
 
@@ -8652,7 +8961,7 @@ options merged with the options passed by the consumer.
 
 > `readonly` **state**: `PrimitiveState`\<`ButtonController`\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -8701,8 +9010,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-4) is called.  Keep in mind that calling [enable](#enable-2) or [disable](#disable-2)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-4).
+[refresh](#refresh-5) is called.  Keep in mind that calling [enable](#enable-2) or [disable](#disable-2)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-5).
 
 ###### Returns
 
@@ -8780,7 +9089,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -8856,7 +9165,7 @@ The title displayed on this Input's label.
 
 ###### Inherited from
 
-[`InputArray`](#inputarray).[`title`](#title-5)
+`Input.title`
 
 ##### undoManager
 
@@ -9201,7 +9510,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-9) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-10) is called.
 
 ###### Type Parameters
 
@@ -9378,8 +9687,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-5) is called.  Keep in mind that calling [enable](#enable-3) or [disable](#disable-3)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-5).
+[refresh](#refresh-6) is called.  Keep in mind that calling [enable](#enable-3) or [disable](#disable-3)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-6).
 
 ###### Returns
 
@@ -9457,7 +9766,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -9509,7 +9818,7 @@ The title displayed on this Input's label.
 
 ###### Inherited from
 
-[`InputArray`](#inputarray).[`title`](#title-5)
+`Input.title`
 
 ##### undoManager
 
@@ -9915,7 +10224,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-10) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-11) is called.
 
 ###### Type Parameters
 
@@ -10034,7 +10343,7 @@ The color picker instance.
 
 > **state**: `PrimitiveState`\<[`Color`](#color)\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -10083,8 +10392,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-6) is called.  Keep in mind that calling [enable](#enable-4) or [disable](#disable-4)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-6).
+[refresh](#refresh-7) is called.  Keep in mind that calling [enable](#enable-4) or [disable](#disable-4)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-7).
 
 ###### Returns
 
@@ -10162,7 +10471,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -10608,7 +10917,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-11) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-12) is called.
 
 ###### Type Parameters
 
@@ -10721,7 +11030,7 @@ options merged with the options passed by the consumer.
 
 > `readonly` **state**: `UnionState`\<[`ElementContent`](#elementcontent)\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -10782,8 +11091,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-7) is called.  Keep in mind that calling [enable](#enable-5) or [disable](#disable-5)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-7).
+[refresh](#refresh-8) is called.  Keep in mind that calling [enable](#enable-5) or [disable](#disable-5)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-8).
 
 ###### Returns
 
@@ -10861,7 +11170,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -11266,7 +11575,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-12) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-13) is called.
 
 ###### Type Parameters
 
@@ -11385,7 +11694,7 @@ options merged with the options passed by the consumer.
 
 > `readonly` **state**: `ArrayState`\<[`GradientStop`](#gradientstop)\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -11434,8 +11743,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-8) is called.  Keep in mind that calling [enable](#enable-6) or [disable](#disable-6)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-8).
+[refresh](#refresh-9) is called.  Keep in mind that calling [enable](#enable-6) or [disable](#disable-6)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-9).
 
 ###### Returns
 
@@ -11513,7 +11822,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -11945,7 +12254,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-13) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-14) is called.
 
 ###### Type Parameters
 
@@ -12066,7 +12375,7 @@ options merged with the options passed by the consumer.
 
 > **state**: `PrimitiveState`\<`number`\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -12115,8 +12424,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-9) is called.  Keep in mind that calling [enable](#enable-7) or [disable](#disable-7)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-9).
+[refresh](#refresh-10) is called.  Keep in mind that calling [enable](#enable-7) or [disable](#disable-7)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-10).
 
 ###### Returns
 
@@ -12194,7 +12503,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -12246,7 +12555,7 @@ The title displayed on this Input's label.
 
 ###### Inherited from
 
-[`InputArray`](#inputarray).[`title`](#title-5)
+`Input.title`
 
 ##### undoManager
 
@@ -12481,7 +12790,7 @@ false
 
 ###### Inherited from
 
-[`InputButtonGrid`](#inputbuttongrid).[`bound`](#bound-3)
+`Input.bound`
 
 ##### bubble
 
@@ -12492,7 +12801,7 @@ If false, the next update will be silent, after which the flag will be reset to 
 
 ###### Inherited from
 
-[`InputButtonGrid`](#inputbuttongrid).[`bubble`](#bubble-3)
+`Input.bubble`
 
 ##### elements
 
@@ -12558,7 +12867,7 @@ Unique identifier for the input. Also used for saving and loading presets.
 
 ###### Inherited from
 
-[`InputButtonGrid`](#inputbuttongrid).[`id`](#id-8)
+`Input.id`
 
 ##### initialValue
 
@@ -12581,7 +12890,7 @@ The option the input was created on, which the dirty check compares [selected](#
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-14) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-15) is called.
 
 ###### Type Parameters
 
@@ -12742,7 +13051,7 @@ automatically updated with the raw value.
 
 ##### state
 
-> **state**: [`State`](#state-11)\<`TValueType`\>
+> **state**: [`State`](#state-12)\<`TValueType`\>
 
 Reactive state containing the raw value (T, not LabeledOption<T>).
 This is automatically kept in sync with `selected`.
@@ -12794,8 +13103,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-10) is called.  Keep in mind that calling [enable](#enable-8) or [disable](#disable-8)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-10).
+[refresh](#refresh-11) is called.  Keep in mind that calling [enable](#enable-8) or [disable](#disable-8)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-11).
 
 ###### Returns
 
@@ -12834,7 +13143,7 @@ Input.elements\|\`elements\`.
 
 ###### Inherited from
 
-[`InputButtonGrid`](#inputbuttongrid).[`element`](#element-6)
+`Input.element`
 
 ##### hidden
 
@@ -12873,7 +13182,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -12995,7 +13304,7 @@ The title displayed on this Input's label.
 
 ###### Inherited from
 
-[`InputArray`](#inputarray).[`title`](#title-5)
+`Input.title`
 
 ##### undoManager
 
@@ -13009,7 +13318,7 @@ The title displayed on this Input's label.
 
 ###### Inherited from
 
-[`InputButtonGrid`](#inputbuttongrid).[`undoManager`](#undomanager-3)
+`Input.undoManager`
 
 ##### value
 
@@ -13393,7 +13702,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-15) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-16) is called.
 
 ###### Type Parameters
 
@@ -13506,7 +13815,7 @@ options merged with the options passed by the consumer.
 
 > `readonly` **state**: `UnionState`\<`boolean`\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -13555,8 +13864,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-11) is called.  Keep in mind that calling [enable](#enable-9) or [disable](#disable-9)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-11).
+[refresh](#refresh-12) is called.  Keep in mind that calling [enable](#enable-9) or [disable](#disable-9)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-12).
 
 ###### Returns
 
@@ -13634,7 +13943,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -13686,7 +13995,7 @@ The title displayed on this Input's label.
 
 ###### Inherited from
 
-[`InputArray`](#inputarray).[`title`](#title-5)
+`Input.title`
 
 ##### undoManager
 
@@ -14019,7 +14328,7 @@ the "reset to default" button.
 
 > **listen**: \<`TTarget`, `TEventName`, `TEventInstance`\>(`element`, `event`, `callback`, `options?`, `groupId?`) => `string`
 
-Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-16) is called.
+Add an event listener to an HTMLElement that will be removed when [dispose](#dispose-17) is called.
 
 ###### Type Parameters
 
@@ -14132,7 +14441,7 @@ options merged with the options passed by the consumer.
 
 > `readonly` **state**: `PrimitiveState`\<`string`\>
 
-A [State](#state-11) observable, the source of truth for the input's value.  It can be subscribed
+A [State](#state-12) observable, the source of truth for the input's value.  It can be subscribed
 to with State.subscribe to listen for changes.
 
 ###### Overrides
@@ -14181,8 +14490,8 @@ tab element found on the far left of the input's row.
 Whether the input is disabled (non-interactive / dimmed).
 
 For dynamic disabled states, assign this to a function and it will be called whenever
-[refresh](#refresh-12) is called.  Keep in mind that calling [enable](#enable-10) or [disable](#disable-10)
-will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-12).
+[refresh](#refresh-13) is called.  Keep in mind that calling [enable](#enable-10) or [disable](#disable-10)
+will not prevent a dynamic disabled state function from running on the next [refresh](#refresh-13).
 
 ###### Returns
 
@@ -14260,7 +14569,7 @@ Completely hides the Input from view when set to `true`.
 > **get** **index**(): `number`
 
 The index of the input in the folder relative to other inputs.  Setting or changing this
-value will update the input's [\`element\`](#element-6)'s order style property.
+value will update the input's [\`element\`](#element-12)'s order style property.
 
 ###### Returns
 
@@ -14642,6 +14951,22 @@ The title of the logger.  Prepended to all logs.
 ```ts
 ''
 ```
+
+***
+
+### MacroState
+
+What a macro saves: where its thumb sits, and what it maps.  `mapping` is empty until both looks are captured.
+
+#### Properties
+
+##### mapping
+
+> **mapping**: [`MacroMapping`](#macromapping)
+
+##### t
+
+> **t**: `number`
 
 ***
 
@@ -15404,7 +15729,7 @@ A JSON Schema object describing a [WebMCPTool](#webmcptool)'s arguments.
 
 > `optional` **disposeWithGooey?**: `boolean`
 
-Whether to unregister the tools when the gooey is disposed.  Wraps [Gooey.dispose](#dispose-1).
+Whether to unregister the tools when the gooey is disposed.  Wraps [Gooey.dispose](#dispose-2).
 
 ###### Default
 
@@ -16085,6 +16410,24 @@ A gradient's colour stops, sorted by `offset`.  Plain data, so it serializes as-
 
 ***
 
+### MacroMapping
+
+> **MacroMapping** = `Record`\<`string`, readonly \[[`MacroValue`](#macrovalue), [`MacroValue`](#macrovalue)\]\>
+
+What a macro maps: for each input key, its value at `0` and its value at `1`.  The pair says
+nothing about how to get from one to the other; the values' own types decide that (see
+[macroValueAt](#macrovalueat)), so a curve or a third look can be added later without changing this.
+
+***
+
+### MacroValue
+
+> **MacroValue** = `number` \| readonly `number`[] \| `string` \| `boolean` \| `null`
+
+A value a macro can carry: a number, a list of numbers, or anything that can only switch.
+
+***
+
 ### NumberInputOptions
 
 > **NumberInputOptions** = `object` & `InputOptions`\<`number`\>
@@ -16699,6 +17042,29 @@ readonly \[`number`, `number`, `number`, `number`\]
 
 ***
 
+### captureMacro()
+
+> **captureMacro**(`a`, `b`): [`MacroMapping`](#macromapping)
+
+The mapping between two captured looks: every key both hold whose value differs.  A key only
+one look has is left out, because there's nothing to sweep it to.
+
+#### Parameters
+
+##### a
+
+`Readonly`\<`Record`\<`string`, [`MacroValue`](#macrovalue)\>\>
+
+##### b
+
+`Readonly`\<`Record`\<`string`, [`MacroValue`](#macrovalue)\>\>
+
+#### Returns
+
+[`MacroMapping`](#macromapping)
+
+***
+
 ### cubicBezier()
 
 > **cubicBezier**(`x1`, `y1`, `x2`, `y2`): (`t`) => `number`
@@ -16830,6 +17196,156 @@ gradientToString([{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff'
 #### Returns
 
 (...`args`) => `void`
+
+***
+
+### macroAt()
+
+> **macroAt**(`mapping`, `t`): `Record`\<`string`, [`MacroValue`](#macrovalue)\>
+
+Every mapped input's value at `t`.
+
+#### Parameters
+
+##### mapping
+
+`Readonly`\<[`MacroMapping`](#macromapping)\>
+
+##### t
+
+`number`
+
+#### Returns
+
+`Record`\<`string`, [`MacroValue`](#macrovalue)\>
+
+***
+
+### macroBlends()
+
+> **macroBlends**(`a`, `b`): `boolean`
+
+Whether a pair can blend, or can only switch.  Numbers blend, lists of numbers of one length
+blend, and two `#` colours blend; everything else switches.
+
+#### Parameters
+
+##### a
+
+[`MacroValue`](#macrovalue)
+
+##### b
+
+[`MacroValue`](#macrovalue)
+
+#### Returns
+
+`boolean`
+
+***
+
+### macroDrift()
+
+> **macroDrift**(`mapping`, `t`, `current`, `epsilon?`): `string`[]
+
+The mapped keys whose live value is no longer what the macro at `t` would set, which is how a
+slider knows its thumb has stopped describing the look.  A key missing from `current` isn't
+counted.  `epsilon` should cover the rounding an input does to its own step, and can be given
+per key.
+
+#### Parameters
+
+##### mapping
+
+`Readonly`\<[`MacroMapping`](#macromapping)\>
+
+##### t
+
+`number`
+
+##### current
+
+`Readonly`\<`Record`\<`string`, [`MacroValue`](#macrovalue)\>\>
+
+##### epsilon?
+
+`number` \| ((`key`) => `number`)
+
+#### Returns
+
+`string`[]
+
+***
+
+### macroIsSet()
+
+> **macroIsSet**(`mapping`): `boolean`
+
+Whether a mapping has anything to sweep, so an empty macro can look empty.
+
+#### Parameters
+
+##### mapping
+
+`Readonly`\<[`MacroMapping`](#macromapping)\>
+
+#### Returns
+
+`boolean`
+
+***
+
+### macroValueAt()
+
+> **macroValueAt**(`a`, `b`, `t`): [`MacroValue`](#macrovalue)
+
+One input's value at `t` (clamped to `0..1`).  A pair that blends is interpolated, colours the
+way a gradient input blends its stops; a pair that can't (a switch, a select) holds `a` below
+the halfway point and `b` from it on.
+
+#### Parameters
+
+##### a
+
+[`MacroValue`](#macrovalue)
+
+##### b
+
+[`MacroValue`](#macrovalue)
+
+##### t
+
+`number`
+
+#### Returns
+
+[`MacroValue`](#macrovalue)
+
+***
+
+### macroValuesEqual()
+
+> **macroValuesEqual**(`x`, `y`, `epsilon?`): `boolean`
+
+Whether two values are the same look, numbers within `epsilon`.
+
+#### Parameters
+
+##### x
+
+[`MacroValue`](#macrovalue)
+
+##### y
+
+[`MacroValue`](#macrovalue)
+
+##### epsilon?
+
+`number` = `1e-9`
+
+#### Returns
+
+`boolean`
 
 ***
 
@@ -16968,7 +17484,7 @@ circle.style.color = sampleGradient(usage.value, 0.29)
 
 ### state()
 
-> **state**\<`T`\>(`defaultValue`, `options?`): [`State`](#state-11)\<`T`\>
+> **state**\<`T`\>(`defaultValue`, `options?`): [`State`](#state-12)\<`T`\>
 
 An advanced store factory with additional features:
 
@@ -16999,7 +17515,7 @@ StateOptions
 
 #### Returns
 
-[`State`](#state-11)\<`T`\>
+[`State`](#state-12)\<`T`\>
 
 #### Example
 

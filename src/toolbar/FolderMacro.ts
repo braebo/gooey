@@ -60,10 +60,16 @@ export class FolderMacro {
 		this.element = create('div', { classes: ['gooey-macro', 'gooey-cancel'] })
 		folder.elements.toolbar.container.prepend(this.element)
 
-		const a = create('div', { parent: this.element, classes: ['gooey-macro-cap', 'gooey-macro-a'] })
+		const a = create('div', {
+			parent: this.element,
+			classes: ['gooey-macro-cap', 'gooey-macro-a'],
+		})
 		const track = create('div', { parent: this.element, classes: ['gooey-macro-track'] })
 		const thumb = create('div', { parent: track, classes: ['gooey-macro-thumb'] })
-		const b = create('div', { parent: this.element, classes: ['gooey-macro-cap', 'gooey-macro-b'] })
+		const b = create('div', {
+			parent: this.element,
+			classes: ['gooey-macro-cap', 'gooey-macro-b'],
+		})
 		this.elements = { a, b, track, thumb }
 
 		this.#listenCap(a, 'a')

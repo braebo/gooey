@@ -23,7 +23,18 @@ declare class UndoManager {
    * `true` while an undo or redo replays a commit, so the replay isn't recorded as a change.
    */
   private _replaying;
+  /**
+   * How many {@link silently} calls are still holding commits off.
+   */
+  private _silent;
   constructor();
+  /**
+   * Runs `fn` with every commit dropped: the way to set many inputs at once (a preset load, a
+   * macro sweep) without each write becoming its own undo step.  Commits stay dropped until the
+   * microtask after `fn` returns or throws, so ones the inputs queue as they're set are dropped
+   * too.  Calls can overlap; commits resume when the last one has let go.
+   */
+  silently<T>(fn: () => T): T;
   commit<V>(commit: Commit<V>, _debounce?: number): void;
   undo: () => void;
   redo: () => void;

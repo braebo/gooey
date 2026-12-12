@@ -452,14 +452,7 @@ var Gooey = class Gooey {
 	load(preset) {
 		this._log.fn("load").debug({ preset });
 		this.dirty = false;
-		this._undoManager.lockedExternally = true;
-		try {
-			this.folder.load(preset.data);
-		} finally {
-			Promise.resolve().then(() => {
-				this._undoManager.lockedExternally = false;
-			});
-		}
+		this._undoManager.silently(() => this.folder.load(preset.data));
 	}
 	_loadFonts() {
 		new FontFace("fredoka", `url(${encodeURI?.("https://cdn.jsdelivr.net/fontsource/fonts/fredoka:vf@latest/latin-wdth-normal.woff2")})`, {

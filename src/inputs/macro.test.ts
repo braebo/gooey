@@ -40,7 +40,9 @@ describe('macroValueAt', () => {
 		expect(macroValueAt('#000000', '#FFFFFF', 0)).toBe('#000000')
 		expect(macroValueAt('#000000', '#FFFFFF', 1)).toBe('#FFFFFF')
 		const mid = macroValueAt('#000000', '#ffffff', 0.5) as string
-		expect(mid.toLowerCase().startsWith('#7f7f7f') || mid.toLowerCase().startsWith('#808080')).toBe(true)
+		expect(
+			mid.toLowerCase().startsWith('#7f7f7f') || mid.toLowerCase().startsWith('#808080'),
+		).toBe(true)
 	})
 
 	test('a word that happens to be hex digits is a word, not a colour', () => {
@@ -79,7 +81,10 @@ describe('captureMacro', () => {
 })
 
 describe('macroAt', () => {
-	const mapping = captureMacro({ gain: 0, mode: 'a', v: [0, 0] }, { gain: 10, mode: 'b', v: [2, 4] })
+	const mapping = captureMacro(
+		{ gain: 0, mode: 'a', v: [0, 0] },
+		{ gain: 10, mode: 'b', v: [2, 4] },
+	)
 
 	test('sets every mapped key, and nothing else', () => {
 		expect(macroAt(mapping, 0.25)).toEqual({ gain: 2.5, mode: 'a', v: [0.5, 1] })

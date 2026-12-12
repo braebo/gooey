@@ -25,6 +25,7 @@ import { InputButtonGrid } from "./inputs/InputButtonGrid.js";
 import { animateConnector, createFolderConnector, createFolderSvg } from "./svg/createFolderSVG.js";
 import { composedPathContains } from "./shared/cancelClassFound.js";
 import { ToolbarButton } from "./svg/ToolbarButton.js";
+import { FolderMacro } from "./toolbar/FolderMacro.js";
 import { Search } from "./toolbar/Search.js";
 import "./Gooey.js";
 import { BROWSER, DEV } from "esm-env";
@@ -106,6 +107,10 @@ var Folder = class Folder {
 	* All inputs added to this folder.
 	*/
 	inputs = /* @__PURE__ */ new Map();
+	/**
+	* The folder's macro slider, if {@link addMacro} gave it one.
+	*/
+	macro;
 	/**
 	* The root folder.  All folders share a reference to the same root folder.
 	*/
@@ -348,8 +353,12 @@ var Folder = class Folder {
 			this: this
 		});
 		this.element.removeEventListener("pointerup", this.toggle);
+		if (composedPathContains(event, "gooey-cancel")) {
+			clearTimeout(this._disabledTimer);
+			this._clicksDisabled = false;
+			return;
+		}
 		this.element.addEventListener("pointerup", this.toggle, { once: true });
-		if (composedPathContains(event, "gooey-cancel")) return this._disableClicks();
 		clearTimeout(this._disabledTimer);
 		this._disabledTimer = setTimeout(() => {
 			this.elements.header.removeEventListener("pointermove", this._disableClicks);
@@ -560,7 +569,7 @@ var Folder = class Folder {
 	save() {
 		this._log.fn("save").debug({ this: this });
 		if (this.saveable !== true) throw new Error("Attempted to save unsaveable Folder: " + this.title);
-		return {
+		const preset = {
 			__type: "FolderPreset",
 			id: this.presetId,
 			title: this.title,
@@ -568,6 +577,8 @@ var Folder = class Folder {
 			children: this.children.filter((c) => c.saveable).map((child) => child.save()),
 			inputs: Array.from(this.inputs.values()).filter((i) => i.opts.saveable).map((input) => input.save())
 		};
+		if (this.macro) preset.macro = this.macro.save();
+		return preset;
 	}
 	/**
 	* Updates all inputs with values from the {@link FolderPreset}.  If the preset has children,
@@ -611,6 +622,7 @@ var Folder = class Folder {
 			}
 			child.load(folderPreset);
 		}
+		if (preset.macro && this.macro) this.macro.load(preset.macro);
 		return this;
 	}
 	/**
@@ -1330,6 +1342,7 @@ var Folder = class Folder {
 		this.elements.header.removeEventListener("pointerdown", this._onHeaderPointerdown);
 		this.element.remove();
 		this.evm.clear();
+		this.macro?.dispose();
 		for (const input of this.inputs.values()) input.dispose();
 		for (const child of this.children) child.dispose();
 		try {
@@ -1344,6 +1357,20 @@ var Folder = class Folder {
 	*/
 	addToolbarButton(config) {
 		return new ToolbarButton(this, config);
+	}
+	/**
+	* Gives the folder a macro: one slider in its header that sweeps its inputs, and its child
+	* folders', between two captured looks.  A folder has one; adding another replaces it.
+	* @example
+	* ```ts
+	* const glow = gui.addFolder('glow')
+	* glow.addMacro() // empty until both ends are captured at the panel
+	* ```
+	*/
+	addMacro(config) {
+		this.macro?.dispose();
+		this.macro = new FolderMacro(this, config);
+		return this.macro;
 	}
 };
 

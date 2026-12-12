@@ -11,9 +11,29 @@ var UndoManager = class {
 	* `true` while an undo or redo replays a commit, so the replay isn't recorded as a change.
 	*/
 	_replaying = false;
+	/**
+	* How many {@link silently} calls are still holding commits off.
+	*/
+	_silent = 0;
 	constructor() {}
+	/**
+	* Runs `fn` with every commit dropped: the way to set many inputs at once (a preset load, a
+	* macro sweep) without each write becoming its own undo step.  Commits stay dropped until the
+	* microtask after `fn` returns or throws, so ones the inputs queue as they're set are dropped
+	* too.  Calls can overlap; commits resume when the last one has let go.
+	*/
+	silently(fn) {
+		this._silent++;
+		try {
+			return fn();
+		} finally {
+			Promise.resolve().then(() => {
+				this._silent--;
+			});
+		}
+	}
 	commit(commit, _debounce = 100) {
-		if (this._replaying || this.lockedExternally) return;
+		if (this._replaying || this.lockedExternally || this._silent > 0) return;
 		const diff = this.pointer + 1 - this.stack.length;
 		if (diff < 0) this.stack = this.stack.slice(0, diff);
 		this.pointer++;

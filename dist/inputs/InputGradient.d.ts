@@ -147,7 +147,7 @@ declare class InputGradient extends Input<GradientValue, GradientInputOptions, G
   protected readBinding(): void;
   enable(): this;
   disable(): this;
-  save(overrides?: Partial<InputPreset<GradientInputOptions>>): Omit<InputOptions<any, Record<any, any>>, "saveable" | "title"> & {
+  save(overrides?: Partial<InputPreset<GradientInputOptions>>): Omit<InputOptions<any, Record<any, any>>, "title" | "saveable"> & {
     __type: InputOptionType;
     presetId: string;
     title: string;

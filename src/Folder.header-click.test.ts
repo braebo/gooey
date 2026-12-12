@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest'
 
 import { Gooey } from './Gooey'
 
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"><circle cx="7" cy="7" r="4"/></svg>'
+const ICON =
+	'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"><circle cx="7" cy="7" r="4"/></svg>'
 
 function panel(title: string) {
 	const gooey = new Gooey({ title, storage: false })

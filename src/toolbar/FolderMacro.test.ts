@@ -145,7 +145,10 @@ describe('FolderMacro', () => {
 	test('a preset saved while the macro was empty clears a captured one', () => {
 		const p = panel('macro empty preset')
 		const empty = p.gooey.save('macro still empty')
-		expect(empty.data.children.find(c => c.title === 'glow')?.macro).toEqual({ t: 0, mapping: {} })
+		expect(empty.data.children.find(c => c.title === 'glow')?.macro).toEqual({
+			t: 0,
+			mapping: {},
+		})
 
 		captureBoth(p)
 		p.gooey.load(empty)

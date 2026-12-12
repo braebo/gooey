@@ -6,6 +6,7 @@ import { ColorFormat } from "./shared/color/types/colorFormat.js";
 import { Color, ColorValue } from "./shared/color/color.js";
 import { LabeledOption, Option } from "./controllers/Select.js";
 import { ToolbarButton, ToolbarButtonConfig } from "./svg/ToolbarButton.js";
+import { MacroState } from "./inputs/macro.js";
 import { InputSwitch, SwitchInputOptions } from "./inputs/InputSwitch.js";
 import { ButtonInputOptions, InputButton } from "./inputs/InputButton.js";
 import { InputSelect, SelectInputOptions } from "./inputs/InputSelect.js";
@@ -16,6 +17,7 @@ import { InputText, TextInputOptions } from "./inputs/InputText.js";
 import { ElementContent, ElementInputOptions, InputElement } from "./inputs/InputElement.js";
 import { BezierInputOptions, BezierString, BezierValue, InputBezier } from "./inputs/InputBezier.js";
 import { GradientInputOptions, GradientStopLike, InputGradient } from "./inputs/InputGradient.js";
+import { FolderMacro, FolderMacroConfig } from "./toolbar/FolderMacro.js";
 import { ButtonGridArrays, ButtonGridInputOptions, InputButtonGrid } from "./inputs/InputButtonGrid.js";
 import { InputOptions, InputPreset, ValidInput } from "./inputs/Input.js";
 import { Gooey } from "./Gooey.js";
@@ -265,6 +267,8 @@ interface FolderPreset {
   hidden: boolean;
   children: FolderPreset[];
   inputs: InputPreset<any>[];
+  /** The folder's {@link FolderMacro}, when it has one; its mapping is empty until both looks are captured. */
+  macro?: MacroState;
 }
 interface FolderEvents {
   /**
@@ -342,6 +346,10 @@ declare class Folder {
    * All inputs added to this folder.
    */
   inputs: Map<string, ValidInput>;
+  /**
+   * The folder's macro slider, if {@link addMacro} gave it one.
+   */
+  macro?: FolderMacro;
   /**
    * The root folder.  All folders share a reference to the same root folder.
    */
@@ -835,6 +843,16 @@ declare class Folder {
    * Add a button to the folder's toolbar.
    */
   addToolbarButton(config: ToolbarButtonConfig): ToolbarButton;
+  /**
+   * Gives the folder a macro: one slider in its header that sweeps its inputs, and its child
+   * folders', between two captured looks.  A folder has one; adding another replaces it.
+   * @example
+   * ```ts
+   * const glow = gui.addFolder('glow')
+   * glow.addMacro() // empty until both ends are captured at the panel
+   * ```
+   */
+  addMacro(config?: FolderMacroConfig): FolderMacro;
 }
 //#endregion
 export { Folder, FolderOptions, FolderPreset };
