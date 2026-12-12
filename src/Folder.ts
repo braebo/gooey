@@ -1041,10 +1041,17 @@ export class Folder {
 		this._log.fn('#handleClick').debug({ event, this: this })
 
 		this.element.removeEventListener('pointerup', this.toggle)
-		this.element.addEventListener('pointerup', this.toggle, { once: true })
 
-		// Abort if a toolbar button was clicked.
-		if (composedPathContains(event, 'gooey-cancel')) return this._disableClicks()
+		// A press on a toolbar control is never a toggle, so nothing is armed for its release.  The
+		// release can land outside this folder (a drag down a column of toolbar buttons), and a
+		// toggle left armed and disabled would then swallow the header's next real click.
+		if (composedPathContains(event, 'gooey-cancel')) {
+			clearTimeout(this._disabledTimer)
+			this._clicksDisabled = false
+			return
+		}
+
+		this.element.addEventListener('pointerup', this.toggle, { once: true })
 
 		// We need to watch for the mouseup event within a certain timeframe
 		// to make sure we don't accidentally trigger a click after dragging.
