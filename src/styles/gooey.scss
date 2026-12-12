@@ -2856,7 +2856,9 @@ input.gooey-search-input {
 }
 
 .gooey-wrapper[data-shadows='0'] :is(.gooey-root, .gooey-controller-select-dropdown),
-.gooey-wrapper[data-shadows='0'] :is(.gooey-root, .gooey-controller-select-dropdown) * {
+.gooey-wrapper[data-shadows='0'] :is(.gooey-root, .gooey-controller-select-dropdown) *,
+.gooey-wrapper[data-shadows='0'] :is(.gooey-root, .gooey-controller-select-dropdown) *::before,
+.gooey-wrapper[data-shadows='0'] :is(.gooey-root, .gooey-controller-select-dropdown) *::after {
 	box-shadow: none !important;
 	text-shadow: none !important;
 }

@@ -34,7 +34,7 @@ const countShadowLayers = (boxShadow: string) => {
 }
 
 const finishAnimations = (el: Element) => {
-	el.getAnimations().forEach(a => a.finish())
+	el.getAnimations({ subtree: true }).forEach(a => a.finish())
 }
 
 const rangeShadow = (gooey: ReturnType<GooeyTest['addGooey']>) => {
@@ -75,6 +75,17 @@ describe('performance toggles', () => {
 		finishAnimations(header)
 		expect(getComputedStyle(range).boxShadow).toBe('none')
 		expect(getComputedStyle(header).boxShadow).toBe('none')
+		gooey.dispose()
+	})
+
+	test('performance.shadows 0 removes the inset shadow on a switch pseudo-element', () => {
+		const gooey = G.addGooey({ themeMode: 'dark' })
+		gooey.addSwitch('s', true)
+		const sw = gooey.element.querySelector('.gooey-controller-switch')!
+		expect(getComputedStyle(sw, '::after').boxShadow).not.toBe('none')
+		gooey.performance = { shadows: 0 }
+		finishAnimations(sw)
+		expect(getComputedStyle(sw, '::after').boxShadow).toBe('none')
 		gooey.dispose()
 	})
 
