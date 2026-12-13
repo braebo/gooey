@@ -1,5 +1,38 @@
 # gooey
 
+## 0.7.0
+
+### Minor Changes
+
+- Folder macros: `folder.addMacro()` puts one slider in the folder's header that sweeps its inputs, and its child folders', between two captured looks. Set the dials to a look and click the track's left cap, set them to another and click the right cap (a click on a set cap jumps there; a held press or alt-click captures it again); the slider then blends every input that differs (numbers and same-length number lists interpolate, two hex colours blend, anything else switches at the halfway point). A raw dial touched afterwards keeps its value, and the thumb goes hollow to say the look has drifted. The macro's position and looks are saved on the folder's preset (`FolderPreset.macro`); a sweep is one undo step (a whole drag, a jump to a cap, or a `set(t)` call), and undoing it puts the thumb and every mapped input back. `FolderMacro`, `MacroState`, `MacroMapping` and the pure helpers (`captureMacro`, `macroAt`, `macroDrift`, …) are exported. ([`023d711`](https://github.com/braebo/gooey/commit/023d7112560da36cfc20cacf827aded2a304a57a))
+
+    Also fixed: a drag that began on one folder's toolbar button and ended outside that folder left its header's toggle armed, so the header's next click did nothing.
+
+- A new `gooey/model-context` subpath holds the WebMCP plumbing on its own, dependency free: the ([`618f9c1`](https://github.com/braebo/gooey/commit/618f9c1b6ea8938409e7aeae46d09c151b06285b))
+  `ModelContext`/`WebMCPTool`/`WebMCPInputSchema` types (re-exported from `gooey` as before) plus
+  `resolveModelContext(hosts)` — which reads `modelContext` off the first host that can register,
+  `document` by default — and `registerTools(ctx, tools)`, which registers every tool against one
+  abort signal and returns a dispose. Mission Control's `/threads` page now imports it instead of
+  carrying its own copy.
+
+- An opaque panel: `gooey.performance = { opaque: true }` (and `performance.opaque` in the options) makes the panel and its select menus solid, so nothing of the page shows through them and nothing is blurred behind them, whatever `blur` says. Settings → UI gets an "opaque" switch, and it persists under `storage.performance` beside `shadows` and `blur`. It's off by default, and off is the look as it was. ([`ce0b1f0`](https://github.com/braebo/gooey/commit/ce0b1f058753f7284d1c0f2f3c3d8d6b10855ae9))
+
+    How: the default theme's see-through backgrounds each mix a colour with `transparent` at `--gooey-opacity`, so opaque sets that one variable to 1 on the wrapper; the colours move only by the 5% that used to show through. A theme that writes an alpha of its own still gets a solid panel and menu, because each also gets a solid colour under its background, and those layers then blend with the panel. Three edges: a theme whose `folder_background` is an image or gradient loses it while opaque is on, a disabled root folder still dims to 80%, and the theme editor's `opacity` value changes nothing until opaque is off again.
+
+    What changes for existing code: `gooey.performance` now reads `{ shadows, blur, opaque }`, and the wrapper carries a `data-opaque` attribute (`on` or `off`).
+
+- Performance toggles: `gooey.performance = { shadows: 0-4, blur }` (and `performance` in the options) caps how many layers each multi-layer `box-shadow` in the panel and its select menus keeps, and turns the frosted-glass backdrop blur off. Settings → UI gets a "shadows" slider and a "blur" switch. Both persist under `storage.performance` (on by default), whatever `storage.theme` says. At `shadows: 0` every `box-shadow` and `text-shadow` in the panel and its select menus is off, except a gradient stop's ring, which is how you tell the selected stop. Tooltips mount outside the panel and keep their shadow at every level. ([`9d0986e`](https://github.com/braebo/gooey/commit/9d0986ed691e6c069d0a55d131a09d7fb7f7e4e2))
+
+    What changes for existing code:
+    - The default theme no longer sets `--gooey-controller_box-shadow` or `--gooey-input-number-range_box-shadow`. Each is now numbered layers (`--gooey-controller_box-shadow-1`, `-2`; the range's `-1` to `-4`), so a level can drop them one at a time. Setting the old whole-shadow var in a theme still works and replaces the stack, but then only level 0 touches it, and since no built-in theme overwrites it anymore, it stays on the panel after a switch to a theme that doesn't set it, until reload.
+    - No input in the settings folder records an undo step: undo is for the person's values. The new folder option `undoable: false` is how; any folder can use it.
+    - A child gooey (`parentGooey`) shares its parent's themer, so its `performance` reads and writes the parent's.
+    - `Folder.save` skips a folder by `saveable: false` alone. A folder of yours that happens to share the settings folder's title is now saved.
+
+### Patch Changes
+
+- The title-bar buttons (settings, close, search) carry an `aria-label`, so a screen reader and a phone-width caption rule have a name to read. ([`24d737e`](https://github.com/braebo/gooey/commit/24d737e1d71f9cb7fac82d8fb28191599ef0ce83))
+
 ## 0.6.1
 
 ### Patch Changes
