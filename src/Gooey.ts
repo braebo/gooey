@@ -260,9 +260,9 @@ export interface GooeyOptions {
 	offset?: { x?: number; y?: number }
 
 	/**
-	 * Initial performance toggles for shadows and backdrop blur. Stored values from
-	 * {@link GooeyStorageOptions.performance|storage.performance} win when persistence is on.
-	 * @default { shadows: 4, blur: true }
+	 * Initial performance toggles for shadows, backdrop blur and an opaque panel. Stored values
+	 * from {@link GooeyStorageOptions.performance|storage.performance} win when persistence is on.
+	 * @default { shadows: 4, blur: true, opaque: false }
 	 */
 	performance?: GooeyPerformanceOptions
 }
@@ -340,7 +340,7 @@ export interface GooeyStorageOptions {
 	presets?: boolean
 
 	/**
-	 * Whether to persist {@link GooeyPerformanceOptions|performance} (shadow layers and blur).
+	 * Whether to persist {@link GooeyPerformanceOptions|performance} (shadow layers, blur and opaque).
 	 * @default true
 	 */
 	performance?: boolean
@@ -796,9 +796,13 @@ export class Gooey {
 		this._writeRootVar('max-height', v)
 	}
 
-	/** Live {@link GooeyPerformanceOptions|performance} toggles for shadows and blur. */
+	/** Live {@link GooeyPerformanceOptions|performance} toggles for shadows, blur and opaque. */
 	get performance(): GooeyPerformanceOptions {
-		return { shadows: this.themer.shadows.value, blur: this.themer.blur.value }
+		return {
+			shadows: this.themer.shadows.value,
+			blur: this.themer.blur.value,
+			opaque: this.themer.opaque.value,
+		}
 	}
 	set performance(v: GooeyPerformanceOptions) {
 		if (v.shadows !== undefined) {
@@ -806,6 +810,9 @@ export class Gooey {
 		}
 		if (v.blur !== undefined) {
 			this.themer.blur.set(v.blur)
+		}
+		if (v.opaque !== undefined) {
+			this.themer.opaque.set(v.opaque)
 		}
 	}
 
@@ -1038,6 +1045,18 @@ export class Gooey {
 				finalThemer.blur.subscribe(on => {
 					if (blurInput.state.value !== on) {
 						blurInput.state.set(on)
+					}
+				}),
+			)
+
+			const opaqueInput = uiFolder.addSwitch('opaque', finalThemer.opaque.value, {
+				presetId: `${uiFolder.presetId}__opaque`,
+			})
+			opaqueInput.on('change', v => finalThemer.opaque.set(v))
+			uiFolder.evm.add(
+				finalThemer.opaque.subscribe(on => {
+					if (opaqueInput.state.value !== on) {
+						opaqueInput.state.set(on)
 					}
 				}),
 			)

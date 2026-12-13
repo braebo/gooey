@@ -250,7 +250,7 @@ describe('performance toggles', () => {
 		).toEqual([])
 
 		const b = G.addGooey({ title: 'perf-no-theme', storage })
-		expect(b.performance).toEqual({ shadows: 2, blur: false })
+		expect(b.performance).toEqual({ shadows: 2, blur: false, opaque: false })
 		b.dispose()
 	})
 
@@ -258,7 +258,7 @@ describe('performance toggles', () => {
 		const parent = G.addGooey({ title: 'perf-parent' })
 		const child = G.addGooey({ title: 'perf-child', parentGooey: parent })
 		child.performance = { shadows: 1, blur: false }
-		expect(parent.performance).toEqual({ shadows: 1, blur: false })
+		expect(parent.performance).toEqual({ shadows: 1, blur: false, opaque: false })
 		for (const g of [parent, child]) {
 			const wrapper = g.element.closest('.gooey-wrapper')!
 			expect(wrapper.getAttribute('data-shadows')).toBe('1')
@@ -417,6 +417,165 @@ describe('performance toggles', () => {
 			localStorageKey: THEMER_PERF_KEY,
 		})
 		expect(themer.shadows.value).toBe(4)
+		themer.dispose()
+	})
+})
+
+/** The alpha of a computed colour: `rgb(…)` is 1, `rgba(…, a)` and `color(srgb … / a)` are `a`. */
+const alphaOf = (color: string) => {
+	// A format this doesn't know must never read as solid.
+	if (!/^(?:rgba?|color)\(.*\)$/.test(color)) throw new Error(`alphaOf: not a colour: ${color}`)
+	const slash = color.match(/\/\s*([\d.e+-]+)\s*\)$/)
+	if (slash) return Number(slash[1])
+	const rgba = color.match(/^rgba\((?:[^,]+,){3}\s*([\d.e+-]+)\)$/)
+	if (rgba) return Number(rgba[1])
+	if (/^rgba\(/.test(color)) throw new Error(`alphaOf: unread rgba: ${color}`)
+	return 1
+}
+
+/** Every colour inside a computed `background-image`. */
+const coloursIn = (image: string) => image.match(/(?:rgba?|color)\([^()]*\)/g) ?? []
+
+describe('performance.opaque', () => {
+	const wrapperOf = (gooey: ReturnType<GooeyTest['addGooey']>) =>
+		gooey.element.closest<HTMLElement>('.gooey-wrapper')!
+
+	test('off by default, and the panel is see-through as before', () => {
+		const gooey = G.addGooey({ themeMode: 'dark' })
+		expect(gooey.performance.opaque).toBe(false)
+		expect(wrapperOf(gooey).getAttribute('data-opaque')).toBe('off')
+
+		const root = getComputedStyle(gooey.element)
+		expect(alphaOf(root.backgroundColor)).toBeLessThan(1)
+		expect(root.backgroundImage).toBe('none')
+		expect(getComputedStyle(rootContent(gooey)).backdropFilter).not.toBe('none')
+		gooey.dispose()
+	})
+
+	for (const themeMode of ['dark', 'light'] as const) {
+		test(`on, the ${themeMode} panel is solid and nothing is blurred behind it`, () => {
+			const gooey = G.addGooey({ themeMode })
+			gooey.addNumber('n', 0.5, { min: 0, max: 1 })
+			gooey.performance = { opaque: true }
+			expect(wrapperOf(gooey).getAttribute('data-opaque')).toBe('on')
+			// Blur is still "on"; opaque alone turns the filter off.
+			expect(gooey.performance.blur).toBe(true)
+
+			const root = getComputedStyle(gooey.element)
+			expect(alphaOf(root.backgroundColor)).toBe(1)
+			expect(getComputedStyle(rootContent(gooey)).backdropFilter).toBe('none')
+
+			// The one number every see-through background of the theme is mixed at, over the
+			// themer's inline value.
+			const opacity = () =>
+				getComputedStyle(wrapperOf(gooey)).getPropertyValue('--gooey-opacity').trim()
+			expect(opacity()).toBe('1')
+			// And it reached the theme's colours: the folder background, which the root now
+			// paints as its image, was mixed with `transparent` and is solid.
+			const folder = coloursIn(root.backgroundImage)
+			expect(folder.length).toBe(2)
+			for (const colour of folder) expect(alphaOf(colour)).toBe(1)
+
+			// A mode switch rewrites the themer's inline variables; opaque holds through it.
+			gooey.themer.mode.set(themeMode === 'dark' ? 'light' : 'dark')
+			expect(opacity()).toBe('1')
+			for (const colour of coloursIn(getComputedStyle(gooey.element).backgroundImage)) {
+				expect(alphaOf(colour)).toBe(1)
+			}
+
+			gooey.performance = { opaque: false }
+			expect(opacity()).toBe('0.95')
+			expect(alphaOf(getComputedStyle(gooey.element).backgroundColor)).toBeLessThan(1)
+			gooey.dispose()
+		})
+	}
+
+	test('opaque from the options is on from the first paint', () => {
+		const gooey = G.addGooey({ themeMode: 'dark', performance: { opaque: true } })
+		expect(gooey.performance).toEqual({ shadows: 4, blur: true, opaque: true })
+		expect(wrapperOf(gooey).getAttribute('data-opaque')).toBe('on')
+		expect(alphaOf(getComputedStyle(gooey.element).backgroundColor)).toBe(1)
+		gooey.dispose()
+	})
+
+	test("on, a theme's own see-through root still gets a solid colour under it", () => {
+		const gooey = G.addGooey({ themeMode: 'dark' })
+		// A custom theme writing a literal alpha, which `--gooey-opacity` never reaches.
+		wrapperOf(gooey).style.setProperty('--gooey-folder_background', 'rgba(255, 0, 0, 0.2)')
+		gooey.performance = { opaque: true }
+		const root = getComputedStyle(gooey.element)
+		expect(alphaOf(root.backgroundColor)).toBe(1)
+		expect(root.backgroundImage).toContain('rgba(255, 0, 0, 0.2)')
+		gooey.dispose()
+	})
+
+	test('on, an open select menu is solid and unblurred', () => {
+		const gooey = G.addGooey({ themeMode: 'dark' })
+		const select = gooey.addSelect('pick', { value: 'a', options: ['a', 'b'] })
+		select.selectController.open()
+		const dropdown = select.elements.controllers.select.dropdown
+		expect(alphaOf(getComputedStyle(dropdown).backgroundColor)).toBeLessThan(1)
+
+		gooey.performance = { opaque: true }
+		finishAnimations(dropdown)
+		const style = getComputedStyle(dropdown)
+		expect(alphaOf(style.backgroundColor)).toBe(1)
+		expect(style.backdropFilter).toBe('none')
+
+		// A theme with a see-through header colour still gets a solid menu.
+		wrapperOf(gooey).style.setProperty(
+			'--gooey-folder-header_background',
+			'rgba(255, 0, 0, 0.2)',
+		)
+		expect(alphaOf(getComputedStyle(dropdown).backgroundColor)).toBe(1)
+		expect(getComputedStyle(dropdown).backgroundImage).toContain('rgba(255, 0, 0, 0.2)')
+		select.selectController.close()
+		gooey.dispose()
+	})
+
+	test('round-trips through storage, and is stamped on a child gooey too', () => {
+		const storage = { key: GOOEY_PERF_KEY, performance: true }
+		const a = G.addGooey({ title: 'perf-opaque', storage })
+		a.performance = { opaque: true }
+		a.dispose()
+
+		const b = G.addGooey({ title: 'perf-opaque', storage })
+		expect(b.performance.opaque).toBe(true)
+		const child = G.addGooey({ title: 'perf-opaque-child', parentGooey: b })
+		expect(wrapperOf(child).getAttribute('data-opaque')).toBe('on')
+		child.dispose()
+		b.dispose()
+	})
+
+	test('the settings switch sets it, follows it, and stays out of presets and undo', () => {
+		const gooey = G.addGooey({ storage: false, settingsFolder: { closed: false } })
+		const input = [...gooey.elements.settingsFolder.allInputs.values()].find(
+			i => i.opts.presetId === 'gooey_settings__ui_folder__opaque',
+		)!
+		expect(input).toBeDefined()
+		// The stack is recording: a value of the person's own lands on it.
+		const before = gooey._undoManager.stack.length
+		gooey.addNumber('probe', 0)
+		gooey.allInputs.get('probe')!.set(1)
+		const steps = gooey._undoManager.stack.length
+		expect(steps).toBeGreaterThan(before)
+
+		input.set(true)
+		expect(gooey.performance.opaque).toBe(true)
+		expect(gooey._undoManager.stack.length).toBe(steps)
+
+		gooey.performance = { opaque: false }
+		expect(input.state.value).toBe(false)
+		expect(JSON.stringify(gooey.save('snapshot').data)).not.toContain('__opaque')
+		gooey.dispose()
+	})
+
+	test('a stored value that is not a boolean is the default', () => {
+		localStorage.setItem(THEMER_PERF_KEY + '::performance::opaque', 'null')
+		const themer = new Themer(document.createElement('div'), {
+			localStorageKey: THEMER_PERF_KEY,
+		})
+		expect(themer.opaque.value).toBe(false)
 		themer.dispose()
 	})
 })

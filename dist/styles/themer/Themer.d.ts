@@ -7,6 +7,11 @@ type ThemerShadowLayers = 0 | 1 | 2 | 3 | 4;
 interface ThemerPerformanceOptions {
   shadows?: ThemerShadowLayers;
   blur?: boolean;
+  /**
+   * A solid panel: nothing of the page shows through it, so nothing is blurred behind it
+   * either, whatever {@link blur} says.
+   */
+  opaque?: boolean;
 }
 /**
  * Options for the {@link Themer} class.
@@ -42,8 +47,8 @@ interface ThemerOptions {
    */
   vars?: ExtendedVars;
   /**
-   * Initial shadow-layer and backdrop-blur display preferences.
-   * @default { shadows: 4, blur: true }
+   * Initial shadow-layer, backdrop-blur and opaque-panel display preferences.
+   * @default { shadows: 4, blur: true, opaque: false }
    */
   performance?: ThemerPerformanceOptions;
   /**
@@ -125,6 +130,8 @@ declare class Themer {
   shadows: State<ThemerShadowLayers>;
   /** Frosted-glass backdrop blur on root content and select menus. */
   blur: State<boolean>;
+  /** Stamped as `data-opaque` on every target; gooey's stylesheet makes a `.gooey-wrapper` solid by it. */
+  opaque: State<boolean>;
   private _initialized;
   private _prefersDark;
   private _unsubs;

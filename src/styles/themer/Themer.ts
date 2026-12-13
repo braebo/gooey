@@ -27,6 +27,11 @@ export type ThemerShadowLayers = 0 | 1 | 2 | 3 | 4
 export interface ThemerPerformanceOptions {
 	shadows?: ThemerShadowLayers
 	blur?: boolean
+	/**
+	 * A solid panel: nothing of the page shows through it, so nothing is blurred behind it
+	 * either, whatever {@link blur} says.
+	 */
+	opaque?: boolean
 }
 
 /**
@@ -63,8 +68,8 @@ export interface ThemerOptions {
 	 */
 	vars?: ExtendedVars
 	/**
-	 * Initial shadow-layer and backdrop-blur display preferences.
-	 * @default { shadows: 4, blur: true }
+	 * Initial shadow-layer, backdrop-blur and opaque-panel display preferences.
+	 * @default { shadows: 4, blur: true, opaque: false }
 	 */
 	performance?: ThemerPerformanceOptions
 	/**
@@ -77,6 +82,7 @@ export interface ThemerOptions {
 
 const PERF_SHADOW_DEFAULT = 4 as const satisfies ThemerShadowLayers
 const PERF_BLUR_DEFAULT = true
+const PERF_OPAQUE_DEFAULT = false
 
 // Anything that isn't a finite number (a stored `null`, a `NaN` from a cleared field) is the
 // default, not 0: `Math.round(null)` is 0, which would switch every shadow off.
@@ -175,6 +181,8 @@ export class Themer {
 	shadows: State<ThemerShadowLayers>
 	/** Frosted-glass backdrop blur on root content and select menus. */
 	blur: State<boolean>
+	/** Stamped as `data-opaque` on every target; gooey's stylesheet makes a `.gooey-wrapper` solid by it. */
+	opaque: State<boolean>
 
 	private _initialized = false
 	private _prefersDark: MediaQueryList
@@ -233,7 +241,7 @@ export class Themer {
 			key: key && key + '::mode',
 		})
 
-		const perf = opts.performance ?? { shadows: PERF_SHADOW_DEFAULT, blur: PERF_BLUR_DEFAULT }
+		const perf = opts.performance ?? {}
 		// Its own switch: `persistent` is the theme's (title and mode), so a panel that pins its
 		// theme in code can still remember how many shadows the person asked for.
 		const perfKey =
@@ -248,6 +256,11 @@ export class Themer {
 		this.blur = state(perf.blur ?? PERF_BLUR_DEFAULT, {
 			key: perfKey && perfKey + '::performance::blur',
 			transform: v => (v == null ? PERF_BLUR_DEFAULT : !!v),
+		})
+
+		this.opaque = state(perf.opaque ?? PERF_OPAQUE_DEFAULT, {
+			key: perfKey && perfKey + '::performance::opaque',
+			transform: v => (v == null ? PERF_OPAQUE_DEFAULT : !!v),
 		})
 
 		// A stored mode that isn't one (a `null`) threw on first paint, before the panel's own mode
@@ -288,6 +301,9 @@ export class Themer {
 			if (this._initialized) this.#applyPerformanceAttrs()
 		})
 		this.#addSub(this.blur, () => {
+			if (this._initialized) this.#applyPerformanceAttrs()
+		})
+		this.#addSub(this.opaque, () => {
 			if (this._initialized) this.#applyPerformanceAttrs()
 		})
 
@@ -461,9 +477,11 @@ export class Themer {
 	#applyPerformanceAttrs(targets: HTMLElement[] = [...this._targets]) {
 		const layers = this.shadows.value
 		const blur = this.blur.value ? 'on' : 'off'
+		const opaque = this.opaque.value ? 'on' : 'off'
 		for (const target of targets) {
 			target.setAttribute('data-shadows', String(layers))
 			target.setAttribute('data-blur', blur)
+			target.setAttribute('data-opaque', opaque)
 		}
 	}
 

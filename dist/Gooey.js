@@ -398,16 +398,18 @@ var Gooey = class Gooey {
 	set maxHeight(v) {
 		this._writeRootVar("max-height", v);
 	}
-	/** Live {@link GooeyPerformanceOptions|performance} toggles for shadows and blur. */
+	/** Live {@link GooeyPerformanceOptions|performance} toggles for shadows, blur and opaque. */
 	get performance() {
 		return {
 			shadows: this.themer.shadows.value,
-			blur: this.themer.blur.value
+			blur: this.themer.blur.value,
+			opaque: this.themer.opaque.value
 		};
 	}
 	set performance(v) {
 		if (v.shadows !== void 0) this.themer.shadows.set(v.shadows);
 		if (v.blur !== void 0) this.themer.blur.set(v.blur);
+		if (v.opaque !== void 0) this.themer.opaque.set(v.opaque);
 	}
 	_readRootVar(name) {
 		const inline = this.folder.element.style.getPropertyValue(`--gooey-root_${name}`);
@@ -545,6 +547,11 @@ var Gooey = class Gooey {
 			blurInput.on("change", (v) => finalThemer.blur.set(v));
 			uiFolder.evm.add(finalThemer.blur.subscribe((on) => {
 				if (blurInput.state.value !== on) blurInput.state.set(on);
+			}));
+			const opaqueInput = uiFolder.addSwitch("opaque", finalThemer.opaque.value, { presetId: `${uiFolder.presetId}__opaque` });
+			opaqueInput.on("change", (v) => finalThemer.opaque.set(v));
+			uiFolder.evm.add(finalThemer.opaque.subscribe((on) => {
+				if (opaqueInput.state.value !== on) opaqueInput.state.set(on);
 			}));
 		}
 		return finalThemer;

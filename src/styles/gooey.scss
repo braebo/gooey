@@ -2835,8 +2835,41 @@ input.gooey-search-input {
 
 //· Performance toggles ·······················································¬
 
-.gooey-wrapper[data-blur='off'] :is(.gooey-root, .gooey-controller-select-dropdown) {
+.gooey-wrapper[data-blur='off'] :is(.gooey-root, .gooey-controller-select-dropdown),
+.gooey-wrapper[data-opaque='on'] :is(.gooey-root, .gooey-controller-select-dropdown) {
 	--gooey-backdrop-filter: none;
+}
+
+// An opaque panel.  The theme's see-through backgrounds are each a colour mixed with
+// `transparent` at `--gooey-opacity`, so that one number at 1 makes them solid and moves the
+// colours only by what used to show through.  It's set on the wrapper, where the themer writes
+// the variables inline: a variable that reads another is resolved where it's declared, so an
+// override further down would change nothing, and `!important` is what beats the inline value.
+.gooey-wrapper[data-opaque='on'] {
+	--gooey-opacity: 1 !important;
+}
+
+// A theme can still write an alpha of its own (vanilla's dim controller is a literal 75%), so
+// the root also gets a solid colour under its background.  Whatever is see-through inside the
+// panel then blends with the panel, never the page.  The theme's colour rides on top as a
+// one-colour gradient, so a theme whose folder background is itself an image loses it here.
+// A disabled root folder still dims to 80%: that's how it says it's disabled.
+.gooey-wrapper[data-opaque='on'] .gooey-root {
+	background-color: color-mix(in sRGB, var(--gooey-bg-a) 50%, var(--gooey-bg-b));
+	background-image: linear-gradient(
+		var(--gooey-folder_background),
+		var(--gooey-folder_background)
+	);
+}
+
+// The select menu mounts beside the root at a quarter of the opacity over a blur.  It gets the
+// header's colour whole, over a solid colour of its own for the same reason the root does.
+.gooey-wrapper[data-opaque='on'] .gooey-controller-select-dropdown {
+	background-color: var(--gooey-bg-a);
+	background-image: linear-gradient(
+		var(--gooey-folder-header_background),
+		var(--gooey-folder-header_background)
+	);
 }
 
 // Level 0 is a floor over everything in the panel, pseudo-elements included, so a shadow added

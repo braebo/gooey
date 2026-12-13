@@ -547,7 +547,7 @@ voice.on('change', () => knob.refresh())
 
 `storage: true` persists `closed`, `theme`, `presets`, and performance toggles; `position` and `size` are opt-in (`storage: { position: true }`); `hidden` is never persisted.
 
-**Performance** — `performance: { shadows: 4, blur: true }` is the default look. Lower `shadows` (0–4) drops multi-layer `box-shadow` layers in the panel and its select menus; at `0`, every `box-shadow` and `text-shadow` there is off (a gradient stop keeps its ring, which marks the selected stop). Tooltips sit outside the panel and keep theirs. Turn `blur` off to skip `backdrop-filter` frosted glass on the root content and select menus. Settings → UI exposes the same toggles; they persist under `storage.performance` (on by default, and apart from `storage.theme`). Use `gooey.performance = { … }` from code.
+**Performance** — `performance: { shadows: 4, blur: true, opaque: false }` is the default look. Lower `shadows` (0–4) drops multi-layer `box-shadow` layers in the panel and its select menus; at `0`, every `box-shadow` and `text-shadow` there is off (a gradient stop keeps its ring, which marks the selected stop). Tooltips sit outside the panel and keep theirs. Turn `blur` off to skip `backdrop-filter` frosted glass on the root content and select menus. Turn `opaque` on for a solid panel: nothing of the page shows through it or its select menus, and nothing is blurred behind them whatever `blur` says. The colours stay close, since the default theme is only 5% see-through. Settings → UI exposes the same toggles; they persist under `storage.performance` (on by default, and apart from `storage.theme`). Use `gooey.performance = { … }` from code.
 
 `gui.window?.resize({ width, height })` sizes the panel from code — either dimension can be omitted, each clamps to the bounds and the root's own `min-width` / `max-width`, and the result persists like a drag on the grabber.
 
@@ -3922,7 +3922,7 @@ The narrowest the gooey may be.  See [GooeyOptions.minWidth](#minwidth-1).
 
 > **get** **performance**(): `ThemerPerformanceOptions`
 
-Live [performance](#gooeyperformanceoptions) toggles for shadows and blur.
+Live [performance](#gooeyperformanceoptions) toggles for shadows, blur and opaque.
 
 ###### Returns
 
@@ -7127,13 +7127,13 @@ undefined
 
 > `optional` **performance?**: `ThemerPerformanceOptions`
 
-Initial performance toggles for shadows and backdrop blur. Stored values from
-[storage.performance](#performance-2) win when persistence is on.
+Initial performance toggles for shadows, backdrop blur and an opaque panel. Stored values
+from [storage.performance](#performance-2) win when persistence is on.
 
 ###### Default
 
 ```ts
-{ shadows: 4, blur: true }
+{ shadows: 4, blur: true, opaque: false }
 ```
 
 ##### position
@@ -7364,7 +7364,7 @@ are replaced with spaces.  For example, a gooey titled `"Foo Bar"` is stored as
 
 > `optional` **performance?**: `boolean`
 
-Whether to persist [performance](#gooeyperformanceoptions) (shadow layers and blur).
+Whether to persist [performance](#gooeyperformanceoptions) (shadow layers, blur and opaque).
 
 ###### Default
 
@@ -15130,6 +15130,12 @@ to localStorage and used to restore the mode on page load.
 The first target — every target gets the theme's css vars and the `theme` / `mode`
 attributes on each apply; [attach](#attach) adds more.
 
+##### opaque
+
+> **opaque**: `UnionState`\<`boolean`\>
+
+Stamped as `data-opaque` on every target; gooey's stylesheet makes a `.gooey-wrapper` solid by it.
+
 ##### shadows
 
 > **shadows**: `UnionState`\<`ThemerShadowLayers`\>
@@ -15368,12 +15374,12 @@ undefined
 
 > `optional` **performance?**: `ThemerPerformanceOptions`
 
-Initial shadow-layer and backdrop-blur display preferences.
+Initial shadow-layer, backdrop-blur and opaque-panel display preferences.
 
 ###### Default
 
 ```ts
-{ shadows: 4, blur: true }
+{ shadows: 4, blur: true, opaque: false }
 ```
 
 ##### persistent

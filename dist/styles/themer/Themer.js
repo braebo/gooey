@@ -12,6 +12,7 @@ import { hexToRgb } from "../../shared/hexToRgb.js";
 //#region src/styles/themer/Themer.ts
 const PERF_SHADOW_DEFAULT = 4;
 const PERF_BLUR_DEFAULT = true;
+const PERF_OPAQUE_DEFAULT = false;
 const clampShadowLayers = (v) => typeof v === "number" && Number.isFinite(v) ? Math.min(4, Math.max(0, Math.round(v))) : PERF_SHADOW_DEFAULT;
 /**
 * Default {@link ThemerOptions} object.
@@ -96,6 +97,8 @@ var Themer = class {
 	shadows;
 	/** Frosted-glass backdrop blur on root content and select menus. */
 	blur;
+	/** Stamped as `data-opaque` on every target; gooey's stylesheet makes a `.gooey-wrapper` solid by it. */
+	opaque;
 	_initialized = false;
 	_prefersDark;
 	_unsubs = [];
@@ -123,10 +126,7 @@ var Themer = class {
 		}
 		const codeMode = opts.mode ?? "system";
 		this.mode = state(codeMode, { key: key && key + "::mode" });
-		const perf = opts.performance ?? {
-			shadows: PERF_SHADOW_DEFAULT,
-			blur: PERF_BLUR_DEFAULT
-		};
+		const perf = opts.performance ?? {};
 		const perfKey = opts.localStorageKey && opts.persistPerformance !== false ? opts.localStorageKey : void 0;
 		this.shadows = state(perf.shadows ?? PERF_SHADOW_DEFAULT, {
 			key: perfKey && perfKey + "::performance::shadows",
@@ -135,6 +135,10 @@ var Themer = class {
 		this.blur = state(perf.blur ?? PERF_BLUR_DEFAULT, {
 			key: perfKey && perfKey + "::performance::blur",
 			transform: (v) => v == null ? PERF_BLUR_DEFAULT : !!v
+		});
+		this.opaque = state(perf.opaque ?? PERF_OPAQUE_DEFAULT, {
+			key: perfKey && perfKey + "::performance::opaque",
+			transform: (v) => v == null ? PERF_OPAQUE_DEFAULT : !!v
 		});
 		if (![
 			"light",
@@ -166,6 +170,9 @@ var Themer = class {
 			if (this._initialized) this.#applyPerformanceAttrs();
 		});
 		this.#addSub(this.blur, () => {
+			if (this._initialized) this.#applyPerformanceAttrs();
+		});
+		this.#addSub(this.opaque, () => {
 			if (this._initialized) this.#applyPerformanceAttrs();
 		});
 		this._targets.add(this.node);
@@ -286,9 +293,11 @@ var Themer = class {
 	#applyPerformanceAttrs(targets = [...this._targets]) {
 		const layers = this.shadows.value;
 		const blur = this.blur.value ? "on" : "off";
+		const opaque = this.opaque.value ? "on" : "off";
 		for (const target of targets) {
 			target.setAttribute("data-shadows", String(layers));
 			target.setAttribute("data-blur", blur);
+			target.setAttribute("data-opaque", opaque);
 		}
 	}
 	/**

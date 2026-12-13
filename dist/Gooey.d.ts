@@ -210,9 +210,9 @@ interface GooeyOptions {
     y?: number;
   };
   /**
-   * Initial performance toggles for shadows and backdrop blur. Stored values from
-   * {@link GooeyStorageOptions.performance|storage.performance} win when persistence is on.
-   * @default { shadows: 4, blur: true }
+   * Initial performance toggles for shadows, backdrop blur and an opaque panel. Stored values
+   * from {@link GooeyStorageOptions.performance|storage.performance} win when persistence is on.
+   * @default { shadows: 4, blur: true, opaque: false }
    */
   performance?: GooeyPerformanceOptions;
 }
@@ -268,7 +268,7 @@ interface GooeyStorageOptions {
    */
   presets?: boolean;
   /**
-   * Whether to persist {@link GooeyPerformanceOptions|performance} (shadow layers and blur).
+   * Whether to persist {@link GooeyPerformanceOptions|performance} (shadow layers, blur and opaque).
    * @default true
    */
   performance?: boolean;
@@ -464,7 +464,7 @@ declare class Gooey {
    */
   get maxHeight(): string;
   set maxHeight(v: number | string);
-  /** Live {@link GooeyPerformanceOptions|performance} toggles for shadows and blur. */
+  /** Live {@link GooeyPerformanceOptions|performance} toggles for shadows, blur and opaque. */
   get performance(): GooeyPerformanceOptions;
   set performance(v: GooeyPerformanceOptions);
   private _readRootVar;
