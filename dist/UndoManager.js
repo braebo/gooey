@@ -33,7 +33,16 @@ var UndoManager = class {
 		}
 	}
 	commit(commit, _debounce = 100) {
-		if (this._replaying || this.lockedExternally || this._silent > 0) return;
+		if (this._silent > 0) return;
+		this.record(commit);
+	}
+	/**
+	* Records a step even while {@link silently} holds commits off: for the caller that silenced
+	* many writes and now records them as the one step they were.  A replay and the external lock
+	* still drop it.
+	*/
+	record(commit) {
+		if (this._replaying || this.lockedExternally) return;
 		const diff = this.pointer + 1 - this.stack.length;
 		if (diff < 0) this.stack = this.stack.slice(0, diff);
 		this.pointer++;

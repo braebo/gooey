@@ -18,6 +18,9 @@ let FolderMacro = class FolderMacro$1 {
 		b: null
 	};
 	#applying = false;
+	/** The moment a sweep began, while one is under way. */
+	#sweep = null;
+	#disposed = false;
 	#unsubs = [];
 	#cleanup = [];
 	#holdTimer;
@@ -86,10 +89,16 @@ let FolderMacro = class FolderMacro$1 {
 	}
 	/** Moves the thumb to `t` and sets every mapped input to its value there. */
 	set(t) {
-		this.#t = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
-		this.#apply();
-		this.refresh();
-		this.#onChange?.(this.save(), this);
+		const alone = !this.#sweep;
+		if (alone) this.#beginSweep();
+		try {
+			this.#t = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
+			if (this.isSet) this.#write(macroAt(this.#mapping, this.#t));
+			this.refresh();
+			this.#onChange?.(this.save(), this);
+		} finally {
+			if (alone) this.#endSweep();
+		}
 		return this;
 	}
 	/** Captures the inputs as they stand as one end's look. */
@@ -161,6 +170,7 @@ let FolderMacro = class FolderMacro$1 {
 		return this;
 	}
 	dispose() {
+		this.#disposed = true;
 		clearTimeout(this.#holdTimer);
 		for (const off of this.#unsubs) off();
 		for (const off of this.#cleanup) off();
@@ -183,10 +193,47 @@ let FolderMacro = class FolderMacro$1 {
 		const step = (this.#inputs().get(key)?.opts)?.step;
 		return typeof step === "number" && step > 0 ? step / 2 + 1e-9 : 1e-6;
 	}
-	#apply() {
-		if (!this.isSet) return;
+	/** The thumb and the mapped inputs as they stand. */
+	#moment() {
+		const look = this.look();
+		const values = {};
+		for (const key of Object.keys(this.#mapping)) if (key in look) values[key] = look[key];
+		return {
+			t: this.#t,
+			values
+		};
+	}
+	#beginSweep() {
+		this.#sweep = this.#moment();
+	}
+	/** Records the sweep as one undo step, unless nothing moved or the folder records none. */
+	#endSweep() {
+		const from = this.#sweep;
+		this.#sweep = null;
+		if (!from || !this.isSet || !this.folder.isUndoable) return;
+		const to = this.#moment();
+		if (!(from.t !== to.t || Object.keys(to.values).some((key) => !(key in from.values) || !macroValuesEqual(from.values[key], to.values[key])))) return;
+		this.folder.gooey?._undoManager.record({
+			from,
+			to,
+			setter: (moment) => this.#restore(moment)
+		});
+	}
+	/**
+	* Puts the thumb and the mapped inputs back to a moment: a sweep's undo or redo.  A step can
+	* outlive its macro (a second `addMacro` replaces it); then the inputs still go back, and the
+	* dead macro's thumb and `onChange` are left alone, so it can't overwrite what the new one saved.
+	*/
+	#restore(moment) {
+		this.#write(moment.values);
+		if (this.#disposed) return;
+		this.#t = moment.t;
+		this.refresh();
+		this.#onChange?.(this.save(), this);
+	}
+	/** Sets each input to its value in `want`, as one silent batch. */
+	#write(want) {
 		const inputs = this.#inputs();
-		const want = macroAt(this.#mapping, this.#t);
 		const write = () => {
 			for (const key of Object.keys(want)) {
 				const input = inputs.get(key);
@@ -255,8 +302,9 @@ let FolderMacro = class FolderMacro$1 {
 		};
 		let dragging = false;
 		const down = (e) => {
-			if (e.button !== 0 || !this.isSet) return;
+			if (e.button !== 0 || !this.isSet || dragging) return;
 			dragging = true;
+			this.#beginSweep();
 			try {
 				track.setPointerCapture(e.pointerId);
 			} catch {}
@@ -266,6 +314,7 @@ let FolderMacro = class FolderMacro$1 {
 			if (dragging) this.set(at(e));
 		};
 		const up = (e) => {
+			if (dragging) this.#endSweep();
 			dragging = false;
 			if (track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
 		};

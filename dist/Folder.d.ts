@@ -339,6 +339,11 @@ declare class Folder {
    */
   undoable: boolean;
   /**
+   * Whether a change in this folder records an undo step: `false` when it or any folder above
+   * it is `undoable: false`.
+   */
+  get isUndoable(): boolean;
+  /**
    * The child folders of this folder.
    */
   children: Folder[];

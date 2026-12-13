@@ -100,6 +100,18 @@ var Folder = class Folder {
 	*/
 	undoable;
 	/**
+	* Whether a change in this folder records an undo step: `false` when it or any folder above
+	* it is `undoable: false`.
+	*/
+	get isUndoable() {
+		let folder = this;
+		for (;;) {
+			if (folder.undoable === false) return false;
+			if (folder.isRoot) return true;
+			folder = folder.parentFolder;
+		}
+	}
+	/**
 	* The child folders of this folder.
 	*/
 	children = [];

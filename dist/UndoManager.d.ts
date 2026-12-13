@@ -11,10 +11,20 @@ type Commit<V extends ValidInputValue = ValidInputValue> = {
   target: Input<V>;
   setter?: (v: V) => void;
 };
+/**
+ * A step that isn't one input's (a macro sweep): any two values, and the one function that puts
+ * either back.
+ */
+type UndoStep<V = unknown> = {
+  from: V;
+  to: V;
+  setter: (v: V) => void;
+  target?: undefined;
+};
 declare class UndoManager {
   pointer: number;
   maxHistory: number;
-  stack: Commit[];
+  stack: Array<Commit | UndoStep>;
   /**
    * Ignores all commits while `true`.
    */
@@ -36,6 +46,12 @@ declare class UndoManager {
    */
   silently<T>(fn: () => T): T;
   commit<V>(commit: Commit<V>, _debounce?: number): void;
+  /**
+   * Records a step even while {@link silently} holds commits off: for the caller that silenced
+   * many writes and now records them as the one step they were.  A replay and the external lock
+   * still drop it.
+   */
+  record<V>(commit: Commit<V> | UndoStep<V>): void;
   undo: () => void;
   redo: () => void;
   /**

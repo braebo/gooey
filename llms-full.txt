@@ -549,6 +549,8 @@ voice.on('change', () => knob.refresh())
 
 **Performance** — `performance: { shadows: 4, blur: true, opaque: false }` is the default look. Lower `shadows` (0–4) drops multi-layer `box-shadow` layers in the panel and its select menus; at `0`, every `box-shadow` and `text-shadow` there is off (a gradient stop keeps its ring, which marks the selected stop). Tooltips sit outside the panel and keep theirs. Turn `blur` off to skip `backdrop-filter` frosted glass on the root content and select menus. Turn `opaque` on for a solid panel: nothing of the page shows through it or its select menus, and nothing is blurred behind them whatever `blur` says. The colours stay close, since the default theme is only 5% see-through. Settings → UI exposes the same toggles; they persist under `storage.performance` (on by default, and apart from `storage.theme`). Use `gooey.performance = { … }` from code.
 
+**Folder macros** — `folder.addMacro()` puts one slider in the folder's header that sweeps its inputs, and its child folders', between two looks. Set the dials to a look and click the track's left cap, set them to another and click the right one; the slider then blends every input that differs (numbers and same-length number lists interpolate, two hex colours blend, anything else switches halfway). A click on a set cap jumps there, and a held press or alt-click captures it again. A dial moved by hand afterwards keeps its value and the thumb goes hollow. A sweep is one undo step, and the macro is saved on the folder's preset.
+
 `gui.window?.resize({ width, height })` sizes the panel from code — either dimension can be omitted, each clamps to the bounds and the root's own `min-width` / `max-width`, and the result persists like a drag on the grabber.
 
 The select dropdown portals to `<body>` at `z-index: 100` — a host panel at or above that hides its own open dropdowns.
@@ -1865,6 +1867,19 @@ Whether the folder is visible.
 ###### Returns
 
 `number`
+
+##### isUndoable
+
+###### Get Signature
+
+> **get** **isUndoable**(): `boolean`
+
+Whether a change in this folder records an undo step: `false` when it or any folder above
+it is `undoable: false`.
+
+###### Returns
+
+`boolean`
 
 ##### scrollHeight
 
@@ -3359,7 +3374,10 @@ thumb was and what it maps without writing any input.  The inputs stay the truth
 hand and it keeps that value until the macro moves again, and the thumb goes hollow to say it
 no longer describes the look.
 
-Moving the macro sets many inputs at once and records no undo step.
+Moving the macro sets many inputs at once and records one undo step: a whole drag is one, and
+so is a jump to a cap or a call to [set](#set-1).  Undo puts the thumb and every mapped input
+back where they were before it, a hand-moved one included.  Code that calls `set` every frame
+records a step every frame, as an input's own `set` does.
 
 #### Constructors
 

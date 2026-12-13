@@ -24,7 +24,10 @@ type Look = Record<string, MacroValue>;
  * hand and it keeps that value until the macro moves again, and the thumb goes hollow to say it
  * no longer describes the look.
  *
- * Moving the macro sets many inputs at once and records no undo step.
+ * Moving the macro sets many inputs at once and records one undo step: a whole drag is one, and
+ * so is a jump to a cap or a call to {@link set}.  Undo puts the thumb and every mapped input
+ * back where they were before it, a hand-moved one included.  Code that calls `set` every frame
+ * records a step every frame, as an input's own `set` does.
  */
 declare class FolderMacro {
   #private;
