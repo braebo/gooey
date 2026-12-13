@@ -10,10 +10,21 @@ export type Commit<V extends ValidInputValue = ValidInputValue> = {
 	setter?: (v: V) => void
 }
 
+/**
+ * A step that isn't one input's (a macro sweep): any two values, and the one function that puts
+ * either back.
+ */
+export type UndoStep<V = unknown> = {
+	from: V
+	to: V
+	setter: (v: V) => void
+	target?: undefined
+}
+
 export class UndoManager {
 	pointer = -1
 	maxHistory = 50
-	stack: Commit[] = []
+	stack: Array<Commit | UndoStep> = []
 
 	/**
 	 * Ignores all commits while `true`.
@@ -50,7 +61,17 @@ export class UndoManager {
 	}
 
 	commit<V>(commit: Commit<V>, _debounce = 100) {
-		if (this._replaying || this.lockedExternally || this._silent > 0) {
+		if (this._silent > 0) return
+		this.record(commit)
+	}
+
+	/**
+	 * Records a step even while {@link silently} holds commits off: for the caller that silenced
+	 * many writes and now records them as the one step they were.  A replay and the external lock
+	 * still drop it.
+	 */
+	record<V>(commit: Commit<V> | UndoStep<V>) {
+		if (this._replaying || this.lockedExternally) {
 			return
 		}
 
@@ -61,7 +82,7 @@ export class UndoManager {
 		}
 
 		this.pointer++
-		this.stack.push(commit)
+		this.stack.push(commit as Commit | UndoStep)
 
 		if (this.stack.length > this.maxHistory) {
 			this.stack.shift()
@@ -94,13 +115,14 @@ export class UndoManager {
 	 * nothing (a color's setter writes its state directly) can't leave it set for the next real
 	 * change to be swallowed by.
 	 */
-	private _replay(commit: Commit, value: ValidInputValue) {
+	private _replay(commit: Commit | UndoStep, value: unknown) {
 		this._replaying = true
 		try {
 			if (commit.setter) {
-				commit.setter(value)
+				;(commit.setter as (v: unknown) => void)(value)
 			} else {
-				commit.target.set(value)
+				// No setter, so it's an input's commit, and it has a target.
+				;(commit as Commit).target.set(value as ValidInputValue)
 			}
 		} finally {
 			this._replaying = false

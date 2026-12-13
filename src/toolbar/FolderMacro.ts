@@ -1,5 +1,6 @@
 import type { MacroMapping, MacroState, MacroValue } from '../inputs/macro'
 import type { ValidInput } from '../inputs/Input'
+import type { UndoStep } from '../UndoManager'
 import type { Folder } from '../Folder'
 
 import { captureMacro, macroAt, macroDrift, macroIsSet, macroValuesEqual } from '../inputs/macro'
@@ -18,6 +19,8 @@ export interface FolderMacroConfig {
 
 type End = 'a' | 'b'
 type Look = Record<string, MacroValue>
+/** Where the thumb sat and what the mapped inputs held: the two sides of a sweep's undo step. */
+type Moment = { t: number; values: Look }
 
 /**
  * One slider in a folder's header that sweeps the folder's inputs (its child folders' too)
@@ -31,7 +34,10 @@ type Look = Record<string, MacroValue>
  * hand and it keeps that value until the macro moves again, and the thumb goes hollow to say it
  * no longer describes the look.
  *
- * Moving the macro sets many inputs at once and records no undo step.
+ * Moving the macro sets many inputs at once and records one undo step: a whole drag is one, and
+ * so is a jump to a cap or a call to {@link set}.  Undo puts the thumb and every mapped input
+ * back where they were before it, a hand-moved one included.  Code that calls `set` every frame
+ * records a step every frame, as an input's own `set` does.
  */
 @styled
 export class FolderMacro {
@@ -44,6 +50,9 @@ export class FolderMacro {
 	/** The looks as captured.  Only a look captured this session is whole; a loaded one holds the mapped keys alone. */
 	#looks: { a: Look | null; b: Look | null } = { a: null, b: null }
 	#applying = false
+	/** The moment a sweep began, while one is under way. */
+	#sweep: Moment | null = null
+	#disposed = false
 	#unsubs: Array<() => void> = []
 	#cleanup: Array<() => void> = []
 	#holdTimer: ReturnType<typeof setTimeout> | undefined
@@ -112,10 +121,19 @@ export class FolderMacro {
 
 	/** Moves the thumb to `t` and sets every mapped input to its value there. */
 	set(t: number): this {
-		this.#t = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0
-		this.#apply()
-		this.refresh()
-		this.#onChange?.(this.save(), this)
+		// Outside a drag, this one move is the whole sweep.
+		const alone = !this.#sweep
+		if (alone) this.#beginSweep()
+		try {
+			this.#t = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0
+			if (this.isSet) this.#write(macroAt(this.#mapping, this.#t))
+			this.refresh()
+			this.#onChange?.(this.save(), this)
+		} finally {
+			// An input or an `onChange` that throws must not leave the sweep open, or every
+			// later move would fold into it and record nothing.
+			if (alone) this.#endSweep()
+		}
 		return this
 	}
 
@@ -186,6 +204,7 @@ export class FolderMacro {
 	}
 
 	dispose(): void {
+		this.#disposed = true
 		clearTimeout(this.#holdTimer)
 		for (const off of this.#unsubs) off()
 		for (const off of this.#cleanup) off()
@@ -213,10 +232,57 @@ export class FolderMacro {
 		return typeof step === 'number' && step > 0 ? step / 2 + 1e-9 : 1e-6
 	}
 
-	#apply(): void {
-		if (!this.isSet) return
+	/** The thumb and the mapped inputs as they stand. */
+	#moment(): Moment {
+		const look = this.look()
+		const values: Look = {}
+		for (const key of Object.keys(this.#mapping)) {
+			if (key in look) values[key] = look[key]
+		}
+		return { t: this.#t, values }
+	}
+
+	#beginSweep(): void {
+		this.#sweep = this.#moment()
+	}
+
+	/** Records the sweep as one undo step, unless nothing moved or the folder records none. */
+	#endSweep(): void {
+		const from = this.#sweep
+		this.#sweep = null
+		// An unset macro shows no thumb and moves no input, so its `t` alone is nothing to undo.
+		if (!from || !this.isSet || !this.folder.isUndoable) return
+		const to = this.#moment()
+		const moved =
+			from.t !== to.t ||
+			Object.keys(to.values).some(
+				key => !(key in from.values) || !macroValuesEqual(from.values[key], to.values[key]),
+			)
+		if (!moved) return
+		// `record`, not `commit`: the sweep's own writes are still holding commits off.
+		this.folder.gooey?._undoManager.record({
+			from,
+			to,
+			setter: moment => this.#restore(moment),
+		} satisfies UndoStep<Moment>)
+	}
+
+	/**
+	 * Puts the thumb and the mapped inputs back to a moment: a sweep's undo or redo.  A step can
+	 * outlive its macro (a second `addMacro` replaces it); then the inputs still go back, and the
+	 * dead macro's thumb and `onChange` are left alone, so it can't overwrite what the new one saved.
+	 */
+	#restore(moment: Moment): void {
+		this.#write(moment.values)
+		if (this.#disposed) return
+		this.#t = moment.t
+		this.refresh()
+		this.#onChange?.(this.save(), this)
+	}
+
+	/** Sets each input to its value in `want`, as one silent batch. */
+	#write(want: Look): void {
 		const inputs = this.#inputs()
-		const want = macroAt(this.#mapping, this.#t)
 		const write = () => {
 			for (const key of Object.keys(want)) {
 				const input = inputs.get(key)
@@ -229,7 +295,7 @@ export class FolderMacro {
 		const undo = this.folder.gooey?._undoManager
 		this.#applying = true
 		try {
-			// One sweep is many writes and no undo step.
+			// The inputs' own commits are dropped; the sweep records its one step when it ends.
 			undo ? undo.silently(write) : write()
 		} finally {
 			this.#applying = false
@@ -292,8 +358,10 @@ export class FolderMacro {
 		}
 		let dragging = false
 		const down = (e: PointerEvent) => {
-			if (e.button !== 0 || !this.isSet) return
+			// A second finger mid-drag would restart the sweep and lose where it began.
+			if (e.button !== 0 || !this.isSet || dragging) return
 			dragging = true
+			this.#beginSweep()
 			// A synthetic pointer has no active id to capture; the drag still works without it.
 			try {
 				track.setPointerCapture(e.pointerId)
@@ -304,6 +372,7 @@ export class FolderMacro {
 			if (dragging) this.set(at(e))
 		}
 		const up = (e: PointerEvent) => {
+			if (dragging) this.#endSweep()
 			dragging = false
 			if (track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId)
 		}

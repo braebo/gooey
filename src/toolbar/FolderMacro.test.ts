@@ -177,8 +177,35 @@ describe('FolderMacro', () => {
 		gooey.dispose()
 	})
 
-	test('a sweep records no undo step, and a hand on an input afterwards still does', async () => {
+	test('a move is one undo step that puts the thumb and every mapped input back', async () => {
 		const p = panel('macro undo')
+		captureBoth(p)
+		await Promise.resolve()
+		const undo = p.gooey._undoManager
+		const before = undo.stack.length
+
+		p.macro.set(0.5)
+		// Three inputs moved, one step.
+		expect(undo.stack.length).toBe(before + 1)
+
+		undo.undo()
+		expect(p.macro.t).toBe(1)
+		expect(p.gain.state.value).toBe(10)
+		expect(p.depth.state.value).toBe(5)
+		expect(p.on.state.value).toBe(true)
+		// The replay recorded nothing.
+		expect(undo.stack.length).toBe(before + 1)
+
+		undo.redo()
+		expect(p.macro.t).toBe(0.5)
+		expect(p.gain.state.value).toBeCloseTo(5)
+		expect(p.depth.state.value).toBeCloseTo(3)
+		expect(p.gooey._undoManager.stack.length).toBe(before + 1)
+		p.gooey.dispose()
+	})
+
+	test('two moves in one tick are two steps, and a hand on an input afterwards is its own', async () => {
+		const p = panel('macro undo twice')
 		captureBoth(p)
 		await Promise.resolve()
 		const undo = p.gooey._undoManager
@@ -186,11 +213,202 @@ describe('FolderMacro', () => {
 
 		p.macro.set(0.2)
 		p.macro.set(0.6)
-		expect(undo.stack.length).toBe(before)
+		expect(undo.stack.length).toBe(before + 2)
 
 		await Promise.resolve()
 		p.gain.set(1)
+		expect(undo.stack.length).toBe(before + 3)
+
+		// Back through the hand, then each move, in order.
+		undo.undo()
+		expect(p.gain.state.value).toBeCloseTo(6)
+		undo.undo()
+		expect(p.macro.t).toBe(0.2)
+		expect(p.gain.state.value).toBeCloseTo(2)
+		undo.undo()
+		expect(p.macro.t).toBe(1)
+		expect(p.gain.state.value).toBe(10)
+		p.gooey.dispose()
+	})
+
+	test('undoing a move brings back a value a hand had set before it', async () => {
+		const p = panel('macro undo drift')
+		captureBoth(p)
+		p.macro.set(0.5)
+		await Promise.resolve()
+		p.gain.set(9) // by hand, off the macro's line
+		await Promise.resolve()
+
+		p.macro.set(0.6)
+		expect(p.gain.state.value).toBeCloseTo(6)
+		p.gooey._undoManager.undo()
+		expect(p.gain.state.value).toBe(9)
+		expect(p.macro.t).toBe(0.5)
+		expect(p.macro.drift).toEqual([p.gain.id])
+		p.gooey.dispose()
+	})
+
+	test('a move that changes nothing records no step', async () => {
+		const p = panel('macro undo no-op')
+		captureBoth(p)
+		await Promise.resolve()
+		const undo = p.gooey._undoManager
+		const before = undo.stack.length
+
+		p.macro.set(1) // already there
+		expect(undo.stack.length).toBe(before)
+
+		// An empty macro shows no thumb and moves no input, so moving it is nothing to undo.
+		const empty = panel('macro undo empty')
+		const emptyBefore = empty.gooey._undoManager.stack.length
+		empty.macro.set(0.5)
+		empty.macro.capture('a')
+		empty.macro.set(0.7)
+		expect(empty.gooey._undoManager.stack.length).toBe(emptyBefore)
+		empty.gooey.dispose()
+		p.gooey.dispose()
+	})
+
+	test('a jump to a cap is one undo step', async () => {
+		const p = panel('macro undo cap')
+		captureBoth(p)
+		await Promise.resolve()
+		const undo = p.gooey._undoManager
+		const before = undo.stack.length
+
+		press(p.macro.elements.a, 'pointerdown')
+		press(p.macro.elements.a, 'pointerup')
+		expect(p.macro.t).toBe(0)
 		expect(undo.stack.length).toBe(before + 1)
+		undo.undo()
+		expect(p.macro.t).toBe(1)
+		expect(p.gain.state.value).toBe(10)
+		p.gooey.dispose()
+	})
+
+	test('an onChange that throws does not swallow the moves after it', async () => {
+		const gooey = new Gooey({ title: 'macro undo throws', storage: false })
+		const folder = gooey.addFolder('glow')
+		const gain = folder.addNumber('gain', 0, { min: 0, max: 10, step: 0.01 })
+		let boom = false
+		const macro = folder.addMacro({
+			onChange: () => {
+				if (boom) throw new Error('boom')
+			},
+		})
+		macro.capture('a')
+		gain.set(10)
+		macro.capture('b')
+		await Promise.resolve()
+		const undo = gooey._undoManager
+		const before = undo.stack.length
+
+		boom = true
+		expect(() => macro.set(0.5)).toThrow('boom')
+		boom = false
+		// The move that threw still happened, and is its own step; so is the next one.
+		expect(undo.stack.length).toBe(before + 1)
+		macro.set(0.2)
+		expect(undo.stack.length).toBe(before + 2)
+		undo.undo()
+		expect(gain.state.value).toBeCloseTo(5)
+		gooey.dispose()
+	})
+
+	test("undoing a replaced macro's step puts the inputs back and leaves the dead macro alone", async () => {
+		const gooey = new Gooey({ title: 'macro undo replaced', storage: false })
+		const folder = gooey.addFolder('glow')
+		const gain = folder.addNumber('gain', 0, { min: 0, max: 10, step: 0.01 })
+		let calls = 0
+		const first = folder.addMacro({ onChange: () => calls++ })
+		first.capture('a')
+		gain.set(10)
+		first.capture('b')
+		await Promise.resolve()
+		first.set(0.5)
+
+		folder.addMacro()
+		const seen = calls
+		gooey._undoManager.undo()
+		expect(gain.state.value).toBe(10)
+		expect(calls).toBe(seen)
+		expect(first.t).toBe(0.5)
+		gooey.dispose()
+	})
+
+	test('a cancelled drag is still one undo step', async () => {
+		const p = panel('macro undo cancel')
+		captureBoth(p)
+		await Promise.resolve()
+		p.folder.open?.()
+		const { track } = p.macro.elements
+		const r = track.getBoundingClientRect()
+		expect(r.width).toBeGreaterThan(0)
+		const undo = p.gooey._undoManager
+		const before = undo.stack.length
+
+		press(track, 'pointerdown', { clientX: r.left + r.width * 0.5, pointerId: 1 })
+		// A second finger landing mid-drag doesn't restart it.
+		press(track, 'pointerdown', { clientX: r.left + r.width * 0.5, pointerId: 2 })
+		press(track, 'pointermove', { clientX: r.left + r.width * 0.3, pointerId: 1 })
+		press(track, 'pointercancel', { pointerId: 1 })
+		expect(undo.stack.length).toBe(before + 1)
+		undo.undo()
+		expect(p.macro.t).toBe(1)
+
+		// The sweep closed: the next move records on its own.
+		p.macro.set(0.9)
+		expect(undo.stack.length).toBe(before + 1)
+		expect(undo.pointer).toBe(before)
+		p.gooey.dispose()
+	})
+
+	test('a macro in a folder that is not undoable records no step', async () => {
+		const gooey = new Gooey({ title: 'macro undo off', storage: false })
+		const folder = gooey.addFolder('quiet', { undoable: false })
+		const gain = folder.addFolder('inner').addNumber('gain', 0, { min: 0, max: 10, step: 0.01 })
+		const macro = folder.addMacro()
+		macro.capture('a')
+		gain.set(10)
+		macro.capture('b')
+		await Promise.resolve()
+
+		macro.set(0.5)
+		expect(gain.state.value).toBeCloseTo(5)
+		expect(gooey._undoManager.stack.length).toBe(0)
+		gooey.dispose()
+	})
+
+	test('a whole drag is one undo step', async () => {
+		const p = panel('macro undo drag')
+		captureBoth(p)
+		await Promise.resolve()
+		p.folder.open?.()
+		const { track } = p.macro.elements
+		const r = track.getBoundingClientRect()
+		expect(r.width).toBeGreaterThan(0)
+		const undo = p.gooey._undoManager
+		const before = undo.stack.length
+
+		press(track, 'pointerdown', { clientX: r.left + r.width * 0.8, pointerId: 1 })
+		press(track, 'pointermove', { clientX: r.left + r.width * 0.6, pointerId: 1 })
+		press(track, 'pointermove', { clientX: r.left + r.width * 0.4, pointerId: 1 })
+		// Nothing until the hand lets go.
+		expect(undo.stack.length).toBe(before)
+		press(track, 'pointerup', { pointerId: 1 })
+		expect(undo.stack.length).toBe(before + 1)
+		expect(p.macro.t).toBeCloseTo(0.4, 1)
+
+		undo.undo()
+		expect(p.macro.t).toBe(1)
+		expect(p.gain.state.value).toBe(10)
+		expect(p.on.state.value).toBe(true)
+
+		// A press and release that goes nowhere is no step: the undone drag is still there to redo.
+		press(track, 'pointerdown', { clientX: r.right, pointerId: 1 })
+		press(track, 'pointerup', { pointerId: 1 })
+		undo.redo()
+		expect(p.macro.t).toBeCloseTo(0.4, 1)
 		p.gooey.dispose()
 	})
 

@@ -140,4 +140,47 @@ describe('UndoManager', () => {
 		a.set(1)
 		expect(um.stack).toHaveLength(1)
 	})
+
+	test('record gets one step through silently, and a step with no target replays by its setter', () => {
+		const gooey = addGooey('undo-record')
+		const um = gooey._undoManager
+		const a = gooey.addNumber('a', 0)
+		const b = gooey.addNumber('b', 0)
+
+		const both = (v: number) =>
+			um.silently(() => {
+				a.set(v)
+				b.set(v)
+			})
+		both(4)
+		// Still silent here: `commit` would drop it.
+		um.record({ from: 0, to: 4, setter: both })
+		expect(um.stack).toHaveLength(1)
+
+		um.undo()
+		expect([a.value, b.value]).toEqual([0, 0])
+		um.redo()
+		expect([a.value, b.value]).toEqual([4, 4])
+		// Neither replay recorded itself.
+		expect(um.stack).toHaveLength(1)
+	})
+
+	test('record is dropped while a step replays', () => {
+		const gooey = addGooey('undo-record-replaying')
+		const um = gooey._undoManager
+		// A setter that records, with no silence around it: only the replay guard can stop it.
+		const again = () => um.record({ from: 0, to: 1, setter: () => {} })
+		um.record({ from: 0, to: 1, setter: again })
+		um.undo()
+		um.redo()
+		expect(um.stack).toHaveLength(1)
+	})
+
+	test('record is dropped under the external lock', () => {
+		const gooey = addGooey('undo-record-locked')
+		const um = gooey._undoManager
+		um.lockedExternally = true
+		um.record({ from: 0, to: 1, setter: () => {} })
+		expect(um.stack).toHaveLength(0)
+	})
 })

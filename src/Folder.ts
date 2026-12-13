@@ -651,6 +651,19 @@ export class Folder {
 	undoable: boolean
 
 	/**
+	 * Whether a change in this folder records an undo step: `false` when it or any folder above
+	 * it is `undoable: false`.
+	 */
+	get isUndoable(): boolean {
+		let folder: Folder = this
+		for (;;) {
+			if (folder.undoable === false) return false
+			if (folder.isRoot) return true
+			folder = folder.parentFolder
+		}
+	}
+
+	/**
 	 * The child folders of this folder.
 	 */
 	children = [] as Folder[]

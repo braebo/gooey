@@ -715,22 +715,13 @@ export abstract class Input<
 		this.commit(commit)
 	}
 
-	#isUndoable() {
-		let folder: Folder = this.folder
-		for (;;) {
-			if (folder.undoable === false) return false
-			if (folder.isRoot) return true
-			folder = folder.parentFolder
-		}
-	}
-
 	/**
 	 * Commits a change to the input's value to the undo manager.
 	 */
 	commit(commit: Partial<Commit>) {
 		commit.from ??= this.state.value
 		commit.target ??= this as unknown as Input<TValueType>
-		if (!this.#isUndoable()) {
+		if (!this.folder.isUndoable) {
 			this.__log.fn('commit').debug('skipped commit for non-undoable folder input')
 			return
 		}
